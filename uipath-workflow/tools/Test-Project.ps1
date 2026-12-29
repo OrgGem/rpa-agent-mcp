@@ -3,29 +3,29 @@
 [CmdletBinding()]
 param(
     [string] $ProjectDir,
-    [ValidateSet('web23','web24')][string] $WebProfile='web23'
+    [ValidateSet('web23','chrome23','web24')][string] $WebProfile='web23'
 )
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Host.ps1')
 $WebProfile=$WebProfile.ToLowerInvariant()
-if ($WebProfile -ceq 'web24') {
-    $folderName='SelectorProbe24'
+$probe=Get-ProbeWebProfile $WebProfile
+if ($probe.Release -ceq '2024.10') {
     $studioVersion='24.10.10.0'
     $automation='[24.10.12]'
     $system='[24.10.7]'
 } else {
-    $folderName='SelectorProbe'
     $studioVersion='23.10.15.0'
     $automation='[23.10.17]'
     $system='[23.10.6]'
 }
-if (-not $ProjectDir) { $ProjectDir=Join-Path (Split-Path -Parent $PSScriptRoot) $folderName }
-Set-StrictMode -Version 2.0
-$ErrorActionPreference = 'Stop'
+if (-not $ProjectDir) { $ProjectDir=Join-Path (Split-Path -Parent $PSScriptRoot) $probe.Folder }
 $folder = (Get-Item -LiteralPath $ProjectDir).FullName
 $meta = Get-Content -LiteralPath (Join-Path $folder 'project.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($meta.name -cne 'SelectorProbe' -or $meta.main -cne 'SelectorProbe.xaml' -or
     $meta.targetFramework -cne 'Windows' -or $meta.expressionLanguage -cne 'VisualBasic' -or
-    ($WebProfile -ceq 'web24' -and $meta.studioVersion -cne $studioVersion) -or
-    ($WebProfile -ceq 'web23' -and $meta.studioVersion -cnotmatch '^(?:20)?23\.10(?:\.\d+){0,2}$') -or
+    ($probe.Release -ceq '2024.10' -and $meta.studioVersion -cne $studioVersion) -or
+    ($probe.Release -ceq '2023.10' -and $meta.studioVersion -cnotmatch '^(?:20)?23\.10(?:\.\d+){0,2}$') -or
     $meta.projectVersion -cnotmatch '^\d+\.\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$' -or
     $meta.runtimeOptions.requiresUserInteraction -isnot [bool] -or -not $meta.runtimeOptions.requiresUserInteraction -or
     $meta.designOptions.outputType -cne 'Process') {
@@ -138,6 +138,19 @@ foreach ($file in $files) {
     }
     if ($isProbe) {
         if (-not $doc.DocumentElement.InnerText.Contains('{"profile","' + $WebProfile + '"}')) { throw 'Unexpected selector evidence profile.' }
+        $open = $doc.SelectNodes('//ui:OpenBrowser',$ns)
+        $scopes = $doc.SelectNodes('//ui:BrowserScope',$ns)
+        if ($open.Count -ne 1 -or $open[0].GetAttribute('Url') -cne '[labUrl]' -or
+            $scopes.Count -ne 2 -or $scopes[0].GetAttribute('Selector') -cne '[pageSel]' -or
+            $scopes[1].GetAttribute('Browser') -cne '[sessionBrowser]') { throw 'Unexpected browser binding.' }
+        foreach ($node in $doc.SelectNodes('//ui:OpenBrowser | //ui:BrowserScope',$ns)) {
+            if ($node.GetAttribute('BrowserType') -cne $probe.Browser) { throw 'Browser type does not match the profile.' }
+        }
+        $guard = '[Not System.Text.RegularExpressions.Regex.IsMatch(pageSel,"(?i)\sapp\s*=\s*([''""])' + [regex]::Escape($probe.App) + '\1")]'
+        $checks = $doc.SelectNodes("//wf:If[starts-with(@Condition, '[Not System.Text.RegularExpressions.Regex.IsMatch(pageSel,')]",$ns)
+        if ($checks.Count -ne 1 -or $checks[0].GetAttribute('Condition') -cne $guard) {
+            throw 'Unexpected browser selector guard.'
+        }
         foreach ($kind in @('FindChildren','WaitUiElementAppear','GetAttribute','GetValue')) {
             if (-not $doc.SelectSingleNode("//ui:$kind",$ns)) { throw "Missing $kind in $name." }
         }
@@ -145,6 +158,7 @@ foreach ($file in $files) {
             'isLab' = '[String.IsNullOrWhiteSpace(in_PageSelector)]'
             'clickRequested' = '[in_Exercise AndAlso isLab]'
             'labUrl' = '["http://127.0.0.1:18763/?mode=" & modeKey]'
+            'pageSel' = '[If(isLab, "<html app=''' + $probe.App + ''' title=''SelectorProbe Lab - Orders'' url=''" & labUrl & "'' />", If(in_PageSelector,String.Empty).Trim())]'
         }
         foreach ($key in $required.Keys) {
             $values = $doc.SelectNodes("//wf:Assign[wf:Assign.To/wf:OutArgument='[$key]']/wf:Assign.Value/wf:InArgument",$ns)

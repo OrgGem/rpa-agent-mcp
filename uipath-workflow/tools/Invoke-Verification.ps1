@@ -14,7 +14,7 @@ param(
     [string] $StudioDir, [string] $CliPath,
     [string] $ResultsDir, [ValidateRange(30,7200)] [int] $TimeoutSeconds=900,
     [switch] $ConfirmedIdle,
-    [ValidateSet('web23','web24')][string] $WebProfile='web23'
+    [ValidateSet('web23','chrome23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
@@ -33,8 +33,8 @@ $work=Join-Path $root $id
 $null=[IO.Directory]::CreateDirectory($work)
 $stageDir=Join-Path $work 'src'
 $WebProfile=$WebProfile.ToLowerInvariant()
-$folder=if ($WebProfile -ceq 'web24') { 'SelectorProbe24' } else { 'SelectorProbe' }
-$source=Join-Path $base $folder
+$probe=Get-ProbeWebProfile $WebProfile
+$source=Join-Path $base $probe.Folder
 $statusFile=Join-Path $work 'verification.json'
 $pending=Join-Path ([IO.Path]::GetTempPath()) 'SelectorProbe-robot-uncertain.txt'
 $labProcess=$null; $lock=$null; $timedOut=$false; $uncertain=$false; $code=1
@@ -108,7 +108,7 @@ try {
     $record.verdict='RUNNING'
     if ($Mode -ne 'Static') {
         Set-Stage 'environment'
-        if ($WebProfile -ceq 'web24') {
+        if ($probe.Release -ceq '2024.10') {
             $meta=Get-Content -LiteralPath (Join-Path $source 'project.json') -Encoding UTF8 -Raw | ConvertFrom-Json
             $hostTools=Resolve-ProbeTools -BusinessProfile (Get-BusinessProfile $meta)
         } else { $hostTools=Resolve-ProbeTools }

@@ -41,7 +41,7 @@ const values = new Set([
 async function main() {
   const engine = new Engine(root, undefined, undefined, selectedWebProfile());
   const server = new Server(
-    { name: 'uipath-selectorprobe', version: '3.2.1' },
+    { name: 'uipath-selectorprobe', version: '3.2.2' },
     {
       capabilities: { tools: {} },
       instructions:

@@ -1,4 +1,6 @@
-# UiPath Workflow MCP 3.2.1
+# UiPath Workflow MCP 3.2.2
+
+**Chrome và UiPath 2023.10** — Từ thư mục `uipath-workflow/` trên Windows, dùng `node mcp/selector.mjs --chrome23-body` để Robot thử tìm một phần tử đối chứng rồi đọc tag của BODY ngay trong Open Browser trên trang mẫu cục bộ. Xem [cách đọc kết quả và thử Inject JS riêng](INJECT-JS.md). Để dò tab Chrome đã duyệt, đặt `$env:SELECTORPROBE_PROFILE = 'chrome23'` trước khi mở MCP và thêm `"browser": "Chrome"` cho đúng scope. Các scope cũ mặc định dùng Edge.
 
 **Khi không thấy selector hoặc gặp `UninitializedNodeException`**, xem [kiểm tra scope và Target của Inject JS](INJECT-JS.md). Từ thư mục này, `node mcp/selector.mjs orders-qa BUTTON --check` kiểm tra quyền dò mà chưa chạy Robot. Thay `orders-qa` bằng scope đã đăng ký.
 
@@ -10,7 +12,7 @@ Dùng Codex để đọc, sửa và kiểm thử workflow UiPath trên **bản s
 | [MCP `uipath_selectorprobe`](MCP.md) | Cung cấp 17 công cụ qua stdio để kiểm tra project, tạo revision, build và chạy thử |
 | [CLI UiPath](AUTHORING.md) | `uip` lấy cấu trúc activity khi có hỗ trợ. Studio CLI quản lý dependency, phân tích và đóng gói cục bộ |
 | [UiPath Robot](BUSINESS.md) | Chạy gói kiểm thử một lần. MCP đối chiếu kết quả với kỳ vọng đã đặt trước |
-| [SelectorProbe](SELECTORPROBE.md) | Dùng activity UiPath lấy và kiểm tra selector Edge trên 2023.10 hoặc 2024.10 |
+| [SelectorProbe](SELECTORPROBE.md) | Dùng activity UiPath lấy và kiểm tra selector Chrome trên 2023.10 hoặc Edge trên 2023.10 và 2024.10 |
 
 **Dùng Studio 2024.10** — Nếu đã có nhánh này, kiểm tra `git status` rồi cập nhật bằng `git pull --ff-only` khi bản làm việc sạch. Xem [hướng dẫn 2024.10](UIPATH-2024.md) để chọn đúng project nghiệp vụ và phiên bản lab. Khi clone mới, làm bước 1 trước.
 
@@ -128,7 +130,7 @@ $env:UIPATH_UIP_PATH = $exe
 codex
 ```
 
-Nếu có bản thực thi chính thức, đặt `UIPATH_UIP_PATH` trực tiếp đến `uip.exe`. Không dùng `uipcli.exe` hoặc `UiPath.Studio.CommandLine.exe` cho biến này. `uipcli.exe` 23.10 cho web23 hoặc 24.10 cho web24 là tùy chọn đóng gói lab qua `SELECTORPROBE_CLI`.
+Nếu có bản thực thi chính thức, đặt `UIPATH_UIP_PATH` trực tiếp đến `uip.exe`. Không dùng `uipcli.exe` hoặc `UiPath.Studio.CommandLine.exe` cho biến này. `uipcli.exe` 23.10 cho web23 và chrome23 hoặc 24.10 cho web24 là tùy chọn đóng gói lab qua `SELECTORPROBE_CLI`.
 
 Thử [yêu cầu lấy schema ở mục 2](PROMPTS.md) sau khi khởi động lại. `SCHEMA_PLAN_READY` cho biết lệnh dự kiến. `CLI_SNIPPET_READY` chứng minh đã lấy được mẫu. Agent cần kiểm tra lại trên Studio đích, đặc biệt với 2021–2022. Nếu CLI không trả đủ metadata, ưu tiên mẫu lưu từ Studio cùng project. Chỉ dùng XML thủ công khi đã xác định cả hai cách đều không phù hợp. Xem [quy tắc tạo XAML](AUTHORING.md).
 
@@ -160,7 +162,7 @@ Chỉ công nhận ca này khi có **`ACTIVITY_VERIFIED`, `verified=true`, `robo
 
 - **Project nghiệp vụ** — Lưu và đóng project, đưa bản sao sạch vào `studio-work/orders-qa/`. Khai báo bí danh, phiên bản package trực tiếp và quyền chia sẻ trong `mcp/projects.json` theo [mẫu](mcp/projects.example.json). Bắt đầu với `robotTargets: []`. Dùng `node mcp/compat.mjs orders-qa 2023.10` nếu đúng phiên bản. Làm theo [quy trình tạo revision, sửa và thử lại](BUSINESS.md).
 - **REFramework** — Kiểm tra [State Machine](REFramework-UiPath-2023.10.md), [dependency theo phiên bản](REFRAMEWORK-DEPENDENCIES.md) và [activity, namespace, import](ACTIVITIES.md). Thử tạo bản sao workflow bằng `node mcp/verify.mjs examples/ref-template-2021.json --plan`. Xem [các prompt nghiệp vụ](PROMPTS.md) để chạy từng bước.
-- **Selector web** — Trên máy 2023.10 (web23) hoặc 2024.10 (web24) có Edge và extension UiPath, đóng tab lab cũ, để trống cổng `127.0.0.1:18763`. Với quyền chạy thử trên trang mẫu, dùng `node mcp/smoke.mjs --full` một lần. Bộ chạy tự mở lab, nhập và bấm trên dữ liệu giả. Cần cả `FULL_PASS 7/7 + 9/9` và `LAB_OK`. Không chạy đồng thời `Start-Lab.cmd` hay `Verify-Full.cmd`. Tab ngoài lab chỉ cho đọc theo [scope đã duyệt](mcp/scopes.example.json). Xem [cách lấy, chọn và xác minh selector](SELECTORPROBE.md).
+- **Selector web** — Trên máy có extension UiPath cho Chrome 2023.10 (`chrome23`) hoặc Edge 2023.10 và 2024.10 (`web23`, `web24`), đóng tab lab cũ, để trống cổng `127.0.0.1:18763`. Với quyền chạy thử trên trang mẫu, dùng `node mcp/smoke.mjs --full` một lần. Bộ chạy tự mở lab, nhập và bấm trên dữ liệu giả. Cần cả `FULL_PASS 7/7 + 9/9` và `LAB_OK`. Không chạy đồng thời `Start-Lab.cmd` hay `Verify-Full.cmd`. Tab ngoài lab chỉ cho đọc theo [scope đã duyệt](mcp/scopes.example.json). Xem [cách lấy, chọn và xác minh selector](SELECTORPROBE.md).
 
 ## 7. Khi gặp lỗi
 

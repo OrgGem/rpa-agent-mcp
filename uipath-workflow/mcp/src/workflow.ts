@@ -356,6 +356,16 @@ const publicActions = new Set(
     ' ',
   ),
 );
+// Recognize only literals. A frame path, a second attribute or a computed
+// expression may denote an entirely different document.
+function selectorLiteral(value: string) {
+  const vb = /^\[\s*"((?:[^"]|"")*)"\s*\]$/.exec(value);
+  return vb ? vb[1].replaceAll('""', '"') : value;
+}
+export function isBareBodySelector(value: string) {
+  return /^<webctrl\s+tag\s*=\s*(["'])BODY\1\s*\/>$/i.test(selectorLiteral(value.trim()).trim());
+}
+
 type WebScope = {
   kind: string;
   family: 'Classic' | 'Modern';
@@ -458,6 +468,8 @@ function browserInventory() {
       }
       if (local === 'InjectJsScript' && selector && element) issue('INJECT_JS_TARGET_CONFLICT', false);
       else if (element) issue('INJECT_JS_ELEMENT_REQUIRES_RUNTIME');
+      else if (local === 'InjectJsScript' && fields.some((read) => isBareBodySelector(read('Selector'))))
+        issue('INJECT_JS_BODY_REQUIRES_RUNTIME');
       else {
         if (!selector && !has('ImageBase64', 'NativeText', 'CVText')) issue('INJECT_JS_TARGET_MISSING');
         if (local === 'NInjectJsScript' && scope?.kind !== 'NApplicationCard')
@@ -487,8 +499,7 @@ function browserInventory() {
       strategies.add(mode);
       // Studio can wrap a literal in a VB string expression. A computed
       // expression can contain a visible fragment but is still dynamic.
-      const literal = /^\[\s*"((?:[^"]|"")*)"\s*\]$/.exec(raw);
-      if (literal) raw = literal[1].replaceAll('""', '"');
+      raw = selectorLiteral(raw);
       if (/^\[|\{\{|^\{[^}]/.test(raw)) dynamic = true;
       for (const m of raw.matchAll(/<(html|webctrl|iframe|frame|wnd|ctrl)(?=[\s/>])[^<>]*>/gi)) {
         const kind = m[1].toUpperCase();

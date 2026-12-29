@@ -1,8 +1,8 @@
-# SelectorProbe 1.2 · Edge và UiPath 2023.10 hoặc 2024.10
+# SelectorProbe 1.2 · Chrome 2023.10 và Edge 2023.10 hoặc 2024.10
 
 [Bắt đầu từ bản clone](README.md) · [Gọi lab qua MCP](MCP.md) · [Ví dụ cho agent](PROMPTS.md)
 
-**Để chạy riêng hai bộ kiểm thử trên Windows**, với 2023.10 dùng `Verify-Full.cmd` trong `uipath-workflow/`. Với 2024.10 làm theo [hướng dẫn web24](UIPATH-2024.md). Nếu đã chọn `node mcp/smoke.mjs --full`, bỏ qua lệnh này vì MCP đã chạy cả hai bộ. Bộ chạy tự kiểm tra project, gọi Studio CLI, tạo gói cục bộ và gọi Robot. UiPath thực hiện tất cả thao tác trên Edge. PowerShell khởi động trang mẫu, điều phối lệnh và đối chiếu báo cáo bằng một bộ quy tắc độc lập.
+**Để chạy riêng hai bộ kiểm thử trên Windows**, với Edge 2023.10 dùng `Verify-Full.cmd` trong `uipath-workflow/`. Với 2024.10 làm theo [hướng dẫn web24](UIPATH-2024.md). Nếu đã chọn `node mcp/smoke.mjs --full`, bỏ qua lệnh này vì MCP đã chạy cả hai bộ. Bộ chạy tự kiểm tra project, gọi Studio CLI, tạo gói cục bộ và gọi Robot. UiPath thực hiện tất cả thao tác trình duyệt. PowerShell khởi động trang mẫu, điều phối lệnh và đối chiếu báo cáo bằng một bộ quy tắc độc lập.
 
 **Trạng thái bàn giao** · Đã kiểm tra mã nguồn và các tình huống giả lập. Chưa có kết quả chạy thật trên Windows. Xem [biên bản kiểm thử](KIEM_THU.md) và [hướng dẫn agent](AGENTS.md).
 
@@ -15,13 +15,16 @@
 | Profile | Thư mục | Studio và Robot tham chiếu | UIAutomation | System |
 |---|---|---|---|---|
 | `web23` mặc định | [SelectorProbe](SelectorProbe/project.json) | 2023.10.15 | 23.10.17 | 23.10.6 |
+| `chrome23` | [SelectorProbeChrome23](SelectorProbeChrome23/project.json) | 2023.10.15 | 23.10.17 | 23.10.6 |
 | `web24` | [SelectorProbe24](SelectorProbe24/project.json) | 2024.10.10 | 24.10.12 | 24.10.7 |
 
-MCP đọc `SELECTORPROBE_PROFILE` một lần khi khởi động. Lệnh PowerShell trực tiếp nhận `-WebProfile web24` ở `Invoke-Verification.ps1`, `Test-Project.ps1` và `Assert-Suite.ps1`. Giữ cùng profile từ lúc build đến khi đọc bằng chứng. Cả hai project Windows VB đều bật Modern Design Experience và dùng các activity Classic để thao tác với Browser và UiElement.
+**Chrome 2023.10** dùng riêng `SelectorProbeChrome23/` và `-WebProfile chrome23` khi chạy PowerShell trực tiếp. Lệnh `node mcp/selector.mjs --chrome23-body` tự chọn profile này, mở lab chỉ đọc và kiểm tra marker cùng BODY trong Do. Với dự án Chrome, Find Element tìm mới BODY trong đúng frame trước khi Find Children nhận `Target.Element`. Xem [chẩn đoán chi tiết](INJECT-JS.md). Các profile Edge giữ nguyên workflow cũ.
+
+MCP đọc `SELECTORPROBE_PROFILE` một lần khi khởi động. Lệnh PowerShell trực tiếp nhận `-WebProfile web24` ở `Invoke-Verification.ps1`, `Test-Project.ps1` và `Assert-Suite.ps1`. Giữ cùng profile từ lúc build đến khi đọc bằng chứng. Cả ba project Windows VB đều bật Modern Design Experience và dùng các activity Classic để thao tác với Browser và UiElement.
 
 ## 1. Xác minh tự động bằng CLI và Robot
 
-Chuẩn bị Studio và Robot cùng dòng với profile đã kích hoạt, dịch vụ Robot hoạt động, desktop Windows đang mở khóa, Edge có extension UiPath và nguồn package khôi phục được hai phiên bản đã ghim. Chạy bằng cùng tài khoản và thư mục TEMP với Robot. Đóng các tab lab thử tay để tránh nhầm ngữ cảnh. Không cần Orchestrator. Giữ nguyên cấu trúc thư mục trong bản clone cục bộ.
+Chuẩn bị Studio và Robot cùng dòng với profile đã kích hoạt, dịch vụ Robot hoạt động, desktop Windows đang mở khóa, trình duyệt đã chọn có extension UiPath và nguồn package khôi phục được hai phiên bản đã ghim. Chạy bằng cùng tài khoản và thư mục TEMP với Robot. Đóng các tab lab thử tay để tránh nhầm ngữ cảnh. Không cần Orchestrator. Giữ nguyên cấu trúc thư mục trong bản clone cục bộ.
 
 **Verify-Full.cmd** chạy hai bộ ca liên tiếp. Bộ 7 ca chỉ đọc phải đạt trước khi bắt đầu bộ 9 ca có thao tác. Test có thể tự bấm 6 lần trên trang đơn hàng giả, mỗi ca dương đúng một lần. Tất cả thao tác ghi giới hạn tại 127.0.0.1. Không dùng công cụ này để chạy project lạ chưa kiểm tra.
 
@@ -47,7 +50,7 @@ powershell.exe -NoProfile -File .\tools\Invoke-Verification.ps1 -Mode Full
 .\tools\Invoke-Verification.ps1 -Mode Full -CliPath 'C:\Tools\UiPathCLI\tools\uipcli.exe'
 ```
 
-Để kiểm tra riêng lệnh **Validate Project** trong giao diện, mở `SelectorProbe\project.json` hoặc `SelectorProbe24\project.json` theo profile bằng Studio, nhấn Shift+F8 rồi lưu kết quả riêng. Trường FULL_PASS chỉ đánh giá đường chạy tự động đã mô tả. UiPath CLI độc lập không thực hiện Validate Project trong Analyze hoặc Pack.
+Để kiểm tra riêng lệnh **Validate Project** trong giao diện, mở `SelectorProbe\project.json`, `SelectorProbeChrome23\project.json` hoặc `SelectorProbe24\project.json` theo profile bằng Studio, nhấn Shift+F8 rồi lưu kết quả riêng. Trường FULL_PASS chỉ đánh giá đường chạy tự động đã mô tả. UiPath CLI độc lập không thực hiện Validate Project trong Analyze hoặc Pack.
 
 ### Đọc kết quả
 
@@ -62,9 +65,9 @@ Chỉ chấp nhận báo cáo được tạo trong đúng lượt. Dữ liệu g
 
 ### Chạy bằng Studio để chẩn đoán
 
-1. Tạo một bản sao riêng của module để thử tay, giữ nguyên các tệp đã ghim trong bản clone. Mở desktop tương tác và bật extension UiPath trong profile Edge dùng để thử.
-2. Chạy `Start-Lab.cmd` rồi giữ cửa sổ đó mở. Ở chế độ chạy tay, script này chỉ phục vụ trang HTML mẫu tại [127.0.0.1:18763](http://127.0.0.1:18763/?mode=normal). Script không điều khiển Edge hay đọc kết quả. Nhấn Ctrl+C khi kết thúc.
-3. Mở `SelectorProbe\project.json` hoặc `SelectorProbe24\project.json` theo profile trong Studio. Đợi khôi phục hai gói đúng phiên bản. Chọn **Validate Project**. Nếu cần chẩn đoán extension, dùng UI Explorer kiểm tra Edge có trả về webctrl.
+1. Tạo một bản sao riêng của module để thử tay, giữ nguyên các tệp đã ghim trong bản clone. Mở desktop tương tác và bật extension UiPath trong profile trình duyệt dùng để thử.
+2. Chạy `Start-Lab.cmd` rồi giữ cửa sổ đó mở. Ở chế độ chạy tay, script này chỉ phục vụ trang HTML mẫu tại [127.0.0.1:18763](http://127.0.0.1:18763/?mode=normal). Script không điều khiển trình duyệt hay đọc kết quả. Nhấn Ctrl+C khi kết thúc.
+3. Mở `SelectorProbe\project.json`, `SelectorProbeChrome23\project.json` hoặc `SelectorProbe24\project.json` theo profile trong Studio. Đợi khôi phục hai gói đúng phiên bản. Chọn **Validate Project**. Nếu cần chẩn đoán extension, dùng UI Explorer kiểm tra trình duyệt có trả về webctrl.
 4. Mở **RunSuite.xaml**, chọn **Run File** để chạy 7 ca chỉ đọc. **Run Project** sẽ chạy riêng SelectorProbe theo mặc định.
 5. Trong Output, tìm dòng `SelectorProbe suite | PASS` hoặc `FAIL`. Dòng này có số ca đạt và đường dẫn JSON tổng hợp. Nếu đạt, mở lại RunSuite, đặt giá trị mặc định của đối số Boolean `in_Exercise` thành `True` và chọn **Run File**. Lượt này chạy 9 ca, có nhập và bấm trên trang mẫu. Đặt lại `False` sau khi thử.
 
@@ -86,16 +89,16 @@ Ca dương chỉ đọc phải trả `VERIFIED` và **Sẵn sàng**. Ca dương 
 ## 2. UiPath tự xác minh như thế nào
 
 1. **Find Children** đếm vùng gốc, sau đó đếm INPUT, BUTTON và SPAN trong vùng. Khi có nhiều phần tử cùng tag, workflow trả danh sách ứng viên và dừng.
-2. **Find Element** tìm lại bằng selector tương đối tạo từ những thuộc tính UiPath vừa đọc. **Get Attribute** kiểm tra ID. Trong lab, selector dùng lại phải giữ nguyên khi ID ngẫu nhiên của ô nhập và nút đổi qua ba lượt mở, tải lại và mở lại tab. Ba lượt này có thể dùng chung profile Edge.
+2. **Find Element** tìm lại bằng selector tương đối tạo từ những thuộc tính UiPath vừa đọc. **Get Attribute** kiểm tra ID. Trong lab, selector dùng lại phải giữ nguyên khi ID ngẫu nhiên của ô nhập và nút đổi qua ba lượt mở, tải lại và mở lại tab. Ba lượt này có thể dùng chung profile trình duyệt.
 3. **Get Text** xác nhận trạng thái ban đầu ở mỗi lượt. Khi bật thao tác, ở lượt ba **Type Into** nhập mã, rồi **Get Attribute** đọc lại thuộc tính value. Nếu mã nhập sai, workflow dừng trước Click.
 4. **Click** chỉ được phép một lần trên trang lab sau khi kiểm tra URL và ID. **Get Text** đọc kết quả tối đa 20 lần với khoảng đợi 250 ms giữa các lần, cộng thời gian thực thi của activity. Workflow kiểm tra số lần bấm ở Đơn hàng là 1, ở Tham chiếu là 0.
 5. **VerifyResult** so sánh giá trị sau khi loại khoảng trắng đầu và cuối, có phân biệt chữ hoa chữ thường. Mỗi bản ghi `checks` gồm activity, expected, actual, matchCount, identityOk, bộ đếm, passed và reason. Ví dụ, với TEST-104, kết quả cuối phải là `TEST-104 | Đã giao`. Bấm đúng nút nhưng nhận sai nội dung vẫn trượt.
 
-## 3. Gắn vào tab Edge đang mở
+## 3. Gắn vào tab đang mở
 
 Chế độ này chỉ đọc. Không cần mở máy chủ lab nếu dùng trang khác. Chọn tab có phạm vi rõ ràng, tránh nhiều tab cùng tiêu đề. Dùng UI Explorer lấy ngữ cảnh trang và một vùng gốc. Chọn **SelectorProbe.xaml** và đặt đối số trước khi Run File.
 
-Ví dụ dưới đây kiểm tra nội dung nút trên trang lab đang mở. Các chuỗi trong bảng là biểu thức VB. Khi gọi qua Invoke Workflow File, truyền giá trị tương ứng.
+Ví dụ dưới đây dùng Edge. Với `chrome23`, thay `msedge.exe` bằng `chrome.exe` trong `in_PageSelector`. Các chuỗi trong bảng là biểu thức VB. Khi gọi qua Invoke Workflow File, truyền giá trị tương ứng.
 
 | Đối số | Giá trị mẫu |
 |---|---|
@@ -127,7 +130,7 @@ Bản này yêu cầu ID đọc được khi gắn tab. ID được chỉ địn
 
 `observations[].nativeSelector` là chuỗi UiPath trả về từ UiElement. `observations[].selector` là selector tương đối thực sự được tìm lại trong BrowserScope. Trường verified của từng quan sát chỉ xác nhận lần tìm đó. Kết luận toàn ca nằm ở `out_Verified`. Các tệp có thể chứa tiêu đề, nội dung, nhãn và URL nhạy cảm. Chỉ dùng dữ liệu thử và lọc thông tin trước khi chuyển cho hệ thống khác.
 
-Nếu gặp WRONG_ORIGIN, kiểm tra thuộc tính url do Edge trả về và đúng địa chỉ loopback. Nếu gặp ROBOT_ERROR, xem `step`, `errorType` và Studio Output. Nếu gặp ASSERTION_FAILED, tìm bản ghi `checks` có `passed=false`. Không lặp lại thao tác ghi khi chưa rõ kết quả lần trước.
+Nếu gặp WRONG_ORIGIN, kiểm tra thuộc tính url do trình duyệt trả về và đúng địa chỉ loopback. Nếu gặp ROBOT_ERROR, xem `step`, `errorType` và Studio Output. Nếu gặp ASSERTION_FAILED, tìm bản ghi `checks` có `passed=false`. Không lặp lại thao tác ghi khi chưa rõ kết quả lần trước.
 
 ## 5. Tài liệu UiPath
 

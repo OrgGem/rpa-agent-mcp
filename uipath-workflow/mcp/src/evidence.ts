@@ -1,5 +1,5 @@
 /** Validate the v2 report independently of UiPath's verdict. Never return native selectors. */
-import type { WebProfile } from './web.js';
+import { webProfiles, type WebProfile } from './web.js';
 export type ProbeRequest = {
   in_RunId: string;
   in_Mode: string;
@@ -25,9 +25,22 @@ type Candidate = {
 type Check = { activity: string; passed: boolean; reason: string };
 // Robot exception messages, raw selectors and labels must stay on the worker.
 const probeSteps = new Map([
+  ['Validate inputs', 'VALIDATE_INPUTS'],
   ['Attach existing browser', 'ATTACH_BROWSER'],
   ['Open Edge with UiPath extension', 'OPEN_BROWSER'],
+  ['Open Chrome with UiPath extension', 'OPEN_BROWSER'],
+  ['Find Chrome lab marker', 'FIND_LAB_MARKER'],
+  ['Read Chrome lab marker', 'READ_LAB_MARKER'],
+  ['Resolve document body', 'RESOLVE_BODY'],
+  ['Read document body tag', 'READ_BODY_TAG'],
+  ['Check local URL before refresh', 'CHECK_URL_BEFORE_REFRESH'],
+  ['Refresh Edge', 'REFRESH_BROWSER'],
+  ['Refresh Chrome', 'REFRESH_BROWSER'],
   ['Enter current browser scope', 'BROWSER_SCOPE'],
+  ['Check local URL before reading the page', 'CHECK_URL_BEFORE_READ'],
+  ['Verify mode marker', 'VERIFY_MODE'],
+  ['Check initial click counters', 'CHECK_INITIAL_CLICKS'],
+  ['Resolve body in bound tab', 'RESOLVE_BOUND_BODY'],
   ['Find every matching root in document body', 'FIND_ROOT'],
   ['Count candidates with Find Children', 'FIND_CHILDREN'],
   ['Capture up to 20 native candidates', 'LIST_CANDIDATES'],
@@ -152,7 +165,8 @@ const failures = new Set([
   'INVALID_MODE',
 ]);
 
-function context(request: ProbeRequest) {
+function context(request: ProbeRequest, web: WebProfile) {
+  const { app } = webProfiles[web];
   const jobId = str(request.in_RunId);
   requireEvidence(/^[a-zA-Z0-9_-]{1,60}$/.test(jobId) && typeof request.in_Exercise === 'boolean');
   const lab = !request.in_PageSelector.trim();
@@ -161,7 +175,7 @@ function context(request: ProbeRequest) {
   const exercise = request.in_Exercise;
   const root = lab ? labRoot : request.in_RootSelector.trim();
   const page = lab
-    ? "<html app='msedge.exe' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=" +
+    ? "<html app='" + app + "' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=" +
       mode +
       "' />"
     : request.in_PageSelector.trim();
@@ -187,9 +201,9 @@ function context(request: ProbeRequest) {
         read === 'identity',
     );
   } else {
-    requireEvidence(
-      !exercise && /^<html [^<>]+\/>$/.test(page) && /\sapp\s*=\s*(['"])msedge\.exe\1/i.test(page),
-    );
+    // Mirror Invoke-Activity's single-app selector. A second app must never authorize another browser.
+    const attached = /^<html app='([^']+)' title='[\p{L}\p{M}\p{N}_ .:(),/|+-]{1,120}' \/>$/u.exec(page);
+    requireEvidence(!exercise && attached?.[1] === app);
     requireEvidence(/^<webctrl [^<>]+\/>$/.test(root) && /^[A-Z][A-Z0-9-]{0,24}$/.test(tag));
     requireEvidence(!selected || /^[\p{L}\p{M}\p{N}_.:-]{1,80}$/u.test(selected));
     requireEvidence(
@@ -321,7 +335,7 @@ function checkRows(list: RecordJson[], ctx: Context, expected: string, assertion
 
 export function validateEvidence(report: unknown, request: ProbeRequest, startedMs: number, web: WebProfile = 'web23'): ProbeResult {
   const r = record(report);
-  const ctx = context(request);
+  const ctx = context(request, web);
   const { lab, mode, exercise, read, selected } = ctx;
   checkTime(r.utc, startedMs);
   fields(r, {
@@ -407,7 +421,13 @@ export function validateEvidence(report: unknown, request: ProbeRequest, started
       step: probeSteps.get(step) ?? 'OTHER',
       errorType: probeErrors.has(error) ? error : 'OTHER',
     };
-  } else fields(r, { errorType: 'System.InvalidOperationException' });
+  } else {
+    fields(r, { errorType: 'System.InvalidOperationException' });
+    if (web === 'chrome23' && lab && state === 'WRONG_PAGE' &&
+        (step === 'Read Chrome lab marker' || step === 'Read document body tag')) {
+      result.robotDiagnostic = { step: probeSteps.get(step)!, errorType: 'System.InvalidOperationException' };
+    }
+  }
 
   if (lab && negative && state !== 'ROBOT_ERROR') {
     requireEvidence(state === negative && !actual && passes === 0 && !checks.length);

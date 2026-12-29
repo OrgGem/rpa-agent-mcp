@@ -156,7 +156,7 @@ export function verifyBuild(
     typeof version === 'string' && version.startsWith(release + '.') && /^202[34]\.10\.\d+(?:\.\d+)?$/.test(version);
   requireOk(
     matches(r.tools?.Studio) &&
-      (matches(r.tools.StudioCli) || (web === 'web23' && r.tools.StudioCli === 'unknown')) &&
+      (matches(r.tools.StudioCli) || (release === '2023.10' && r.tools.StudioCli === 'unknown')) &&
       (!cli || matches(r.tools.CliVersion)) && (!counts.length || matches(r.tools.Robot)),
     'INVALID_EVIDENCE', 'tool_versions',
   );

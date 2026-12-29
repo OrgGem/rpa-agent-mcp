@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 const pins={};
-for(const dir of ['tools','lab','mcp/baseline/SelectorProbe','mcp/baseline/SelectorProbe24']) {
+for(const dir of ['tools','lab','mcp/baseline/SelectorProbe','mcp/baseline/SelectorProbe24','mcp/baseline/SelectorProbeChrome23']) {
   for (const name of fs.readdirSync('../'+dir).sort()) {
     if(!/\.(ps1|json|html|xaml)$/.test(name)) continue;
     const file=dir+'/'+name;

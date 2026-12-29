@@ -75,7 +75,7 @@ export class Engine {
   ) {
     this.root = resolve(root);
     this.baseline = join(this.root, 'mcp', 'baseline', webProfiles[web].folder);
-    this.allowed = scopes(this.root);
+    this.allowed = new Map([...scopes(this.root)].filter(([, s]) => s.browser === webProfiles[web].browser));
   }
   private invalidate() {
     this.generation++;
@@ -170,6 +170,7 @@ export class Engine {
             { name: 'lab', targets: ['orderCode', 'search', 'result'] },
             ...Array.from(this.allowed.values(), (s) => ({
               name: s.name,
+              ...(s.browser === 'Chrome' ? { browser: s.browser } : {}),
               tags: s.tags,
               readOnly: true,
               shareSelectors: s.shareSelectors,
@@ -370,7 +371,7 @@ export class Engine {
       in_Tag: w.tag,
       in_Exercise: false,
       in_OrderCode: 'TEST-104',
-      in_PageSelector: s ? "<html app='msedge.exe' title='" + s.title + "' />" : '',
+      in_PageSelector: s ? "<html app='" + webProfiles[this.web].app + "' title='" + s.title + "' />" : '',
       in_RootSelector: s ? "<webctrl tag='" + s.rootTag + "' id='" + s.rootId + "' />" : '',
       in_SelectedId: s && old ? old.entry.id : '',
       in_Check: 'Identity',

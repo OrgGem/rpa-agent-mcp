@@ -1,11 +1,11 @@
 # UiPath Workflow MCP 3.2 · UiPath Studio 2021.10–2024.10
 
-**Để tạo hoặc sửa XAML nghiệp vụ**, xem [AUTHORING.md](AUTHORING.md) và [BUSINESS.md](BUSINESS.md). Để tổ chức quy trình nhiều giao dịch, xem [REFramework](REFramework-UiPath-2023.10.md). MCP chạy cục bộ trên máy có mã nguồn. Các bước Analyze, Build và Run cần máy Windows với UiPath đúng phiên bản. Chỉ các bài thử trình duyệt yêu cầu Edge.
+**Để tạo hoặc sửa XAML nghiệp vụ**, xem [AUTHORING.md](AUTHORING.md) và [BUSINESS.md](BUSINESS.md). Để tổ chức quy trình nhiều giao dịch, xem [REFramework](REFramework-UiPath-2023.10.md). MCP chạy cục bộ trên máy có mã nguồn. Các bước Analyze, Build và Run cần máy Windows với UiPath đúng phiên bản. Bài thử web dùng Chrome hoặc Edge theo profile.
 
 ## 1. Khởi động trên Windows
 
 1. Làm theo [hướng dẫn clone và bật skill](README.md). Mở PowerShell tại `uipath-workflow/`. Dùng Node.js từ 20.19 trở lên. Server đã đóng gói sẵn. Chưa cần cài npm hoặc đăng nhập Orchestrator.
-2. Cần Studio và Robot cùng dòng với project, nguồn package đã được duyệt và giấy phép phù hợp. Chạy Robot trong phiên desktop mở khóa, cùng tài khoản và TEMP, có Edge và extension UiPath khi thử web. Kiểm tra `manage --help` khi dùng Mass Update. Tài liệu ghi tính năng này dành cho Studio Enterprise.
+2. Cần Studio và Robot cùng dòng với project, nguồn package đã được duyệt và giấy phép phù hợp. Chạy Robot trong phiên desktop mở khóa, cùng tài khoản và TEMP, có extension UiPath trong trình duyệt dùng để thử web. Kiểm tra `manage --help` khi dùng Mass Update. Tài liệu ghi tính năng này dành cho Studio Enterprise.
 3. Kiểm tra giao thức và hợp đồng workflow. Lệnh cuối in cấu hình cho Codex với hai đường dẫn tuyệt đối của máy đang chạy.
 
 ```powershell
@@ -15,7 +15,7 @@ node .\mcp\config.mjs --toml
 
 Với Codex, `node mcp/setup-codex.mjs --install` tạo tệp mới `.codex/config.toml` riêng trong thư mục này. Nếu đã có cấu hình, ghép thủ công khối `[mcp_servers.uipath_selectorprobe]` từ lệnh xem trước, tránh tạo trùng mục. Mở Codex từ `uipath-workflow/` sau khi kiểm tra và tin cậy repo. Xem [skill](.agents/skills/uipath-selectorprobe/SKILL.md) và [câu lệnh mẫu](PROMPTS.md). Với client dùng JSON, chạy `node .\mcp\config.mjs` rồi ghép mục `uipath_selectorprobe` vào `mcpServers`. Nạp lại cấu hình client. Server giao tiếp qua stdin/stdout, không mở cổng MCP. Đặt thời gian chờ công cụ khoảng 3.900 giây cho lần build đầu. Giữ nguyên phiên MCP khi dùng ID.
 
-Với project nghiệp vụ, cấu hình `UIPATH_STUDIO_DIR_2021_10`, `UIPATH_STUDIO_DIR_2022_10`, `UIPATH_STUDIO_DIR_2023_10` hoặc `UIPATH_STUDIO_DIR_2024_10` theo [hướng dẫn](AUTHORING.md). Lab chọn một lần khi mở server qua `SELECTORPROBE_PROFILE`, mặc định `web23`. Chọn `web24` cho [UiPath 2024.10](UIPATH-2024.md). Kiểm tra `project_inspect.required.profile` trước khi gọi bất kỳ tool web nào. Trường này độc lập với phiên bản của từng project nghiệp vụ. Với lab, nếu Studio ở vị trí riêng, đặt biến môi trường `SELECTORPROBE_STUDIO_DIR` trỏ đến thư mục chứa UiPath.Studio.CommandLine.exe. Chỉ với `project_check`, biến tùy chọn `SELECTORPROBE_CLI` trỏ tới uipcli.exe 23.10 hoặc 24.10 cùng dòng với lab để bổ sung bước phân tích và dùng CLI đóng gói. `studio_prepare` luôn sử dụng CLI của Studio. Trên Linux có thể đặt `SELECTORPROBE_PWSH` trỏ tới pwsh để kiểm tra Static.
+Với project nghiệp vụ, cấu hình `UIPATH_STUDIO_DIR_2021_10`, `UIPATH_STUDIO_DIR_2022_10`, `UIPATH_STUDIO_DIR_2023_10` hoặc `UIPATH_STUDIO_DIR_2024_10` theo [hướng dẫn](AUTHORING.md). Lab chọn một lần khi mở server qua `SELECTORPROBE_PROFILE`, mặc định `web23` cho Edge 2023.10. Chọn `chrome23` cho Chrome 2023.10 hoặc `web24` cho [UiPath 2024.10](UIPATH-2024.md). Kiểm tra `project_inspect.required.profile` trước khi gọi bất kỳ tool web nào. Trường này độc lập với phiên bản của từng project nghiệp vụ. Với lab, nếu Studio ở vị trí riêng, đặt biến môi trường `SELECTORPROBE_STUDIO_DIR` trỏ đến thư mục chứa UiPath.Studio.CommandLine.exe. Chỉ với `project_check`, biến tùy chọn `SELECTORPROBE_CLI` trỏ tới uipcli.exe 23.10 hoặc 24.10 cùng dòng với lab để bổ sung bước phân tích và dùng CLI đóng gói. `studio_prepare` luôn sử dụng CLI của Studio. Trên Linux có thể đặt `SELECTORPROBE_PWSH` trỏ tới pwsh để kiểm tra Static.
 
 ### Truyền đường dẫn từ Codex sang server
 
@@ -72,7 +72,7 @@ Có thể chạy `node mcp/call.mjs` rồi dán từng dòng JSON sau. Đọc ph
 | `workflow_run` | Chạy đúng gói và entry thử với Robot khi đích được cho phép. Đối chiếu kết quả theo job. |
 | `studio_prepare` | Plan, Analyze hoặc Build bản đăng ký hoặc revision bằng Studio CLI. Không chạy Robot. |
 | `project_check` | Kiểm tra riêng SelectorProbe. Hỗ trợ Static, Build, ReadOnly và Full. Mặc định Static, autoRepair bật. |
-| `uia_inspect` | Tạo gói cục bộ nếu cần, gọi UiPath trên lab hoặc tab Edge được phép và cấp danh sách ứng viên. |
+| `uia_inspect` | Tạo gói cục bộ nếu cần, gọi UiPath trên lab hoặc tab đã được phép và cấp danh sách ứng viên. |
 | `uia_verify` | Tìm lại phần tử bằng UiPath theo candidateId mới. |
 | `activity_run` | GetText, GetAttribute trên trang được duyệt, hoặc GetText và Lookup trên lab. Kết quả kèm checks. |
 | `uia_invalidate` | Hủy ID trong phiên khi điều hướng, đổi tab hoặc tải lại trang ngoài MCP. |
@@ -94,7 +94,11 @@ Lookup gọi Type Into, đọc lại dữ liệu, Click một lần và Get Text
 
 Mỗi lượt probe thay cả tập ID, thời hạn tối đa 180 giây. Khi nhận STALE_TARGET, STALE_SELECTION hoặc đổi trang, hủy ID cũ và kiểm tra lại. MCP không giám sát liên tục thao tác ngoài phiên. Hai trang có cùng title, cùng root và cùng ID có thể không phân biệt được. Chỉ mở một tab đích. Với AMBIGUOUS, agent dùng nhãn đã duyệt hoặc hỏi người dùng. Không chọn theo vị trí trong danh sách. Nếu không có ID dùng được, thu hẹp root.
 
-### Gắn tab Edge chỉ đọc
+### Gắn tab Chrome hoặc Edge chỉ đọc
+
+MCP giữ nguyên trình duyệt trong một phiên. Để thử Chrome với Robot 2023.10, chọn `$env:SELECTORPROBE_PROFILE = 'chrome23'` trước khi mở agent và kiểm tra `project_inspect.required.profile`. Với tab thật, người vận hành thêm `"browser": "Chrome"` vào đúng mục trong `mcp/scopes.json`. Scope cũ hoặc có `"browser": "Edge"` chỉ dùng Edge. Không tự đổi quyền khi chuyển profile.
+
+Để kiểm tra riêng trên lab bằng Chrome, dùng `node mcp/selector.mjs --chrome23-body` hoặc `uia_inspect {"scope":"lab","labMode":"normal"}` trong phiên `chrome23`. Tách lỗi mở tab, tìm marker, tìm BODY và đọc tag qua `robotDiagnostic.step`. Bộ dò không chạy JavaScript. Xem [quy trình kiểm tra và sửa Classic Inject JS](INJECT-JS.md) cho `INJECT_JS_BODY_REQUIRES_RUNTIME` và điều kiện dùng `compose.replaceBodySelector`.
 
 Xem [chẩn đoán selector và Inject JS](INJECT-JS.md) để dùng `node mcp/selector.mjs orders-qa BUTTON --check` hoặc `--verify`. Mỗi ứng viên có `selectorStatus`. Chỉ `VERIFIED_RELATIVE` có XML dùng trong đúng browser scope. `HIDDEN_BY_SCOPE` giữ kín XML, `VERIFY_FIRST` cần chọn rồi gọi `uia_verify`, `NEEDS_INDICATION` cần chỉ định lại target. `alias` đến từ cấu hình, còn `label` có thể là dữ liệu trang. `candidateId` không phải biến UiElement.
 

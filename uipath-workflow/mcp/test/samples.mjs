@@ -78,7 +78,7 @@ function unresolved(report, target, tag, alternatives) {
   return stop(report, 'AMBIGUOUS', 'Capture up to 20 native candidates');
 }
 
-export function makeReport(request, { id, actual, alternatives } = {}) {
+export function makeReport(request, { id, actual, alternatives, web = 'web23' } = {}) {
   const attached = Boolean(request.in_PageSelector.trim());
   const mode = attached ? 'attach' : request.in_Mode.trim().toLowerCase() || 'normal';
   const exercise = !attached && request.in_Exercise;
@@ -89,9 +89,10 @@ export function makeReport(request, { id, actual, alternatives } = {}) {
       ? 'lookup'
       : 'gettext';
   const root = attached ? request.in_RootSelector.trim() : "<webctrl tag='DIV' id='orders-panel' />";
+  const app = web === 'chrome23' ? 'chrome.exe' : 'msedge.exe';
   const browserSelector = attached
     ? request.in_PageSelector.trim()
-    : "<html app='msedge.exe' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=" +
+    : "<html app='" + app + "' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=" +
       mode +
       "' />";
   const status = { 'TEST-104': 'Đã giao', 'TEST-105': 'Đang xử lý', 'TEST-404': 'Không có bản ghi' };
@@ -104,7 +105,7 @@ export function makeReport(request, { id, actual, alternatives } = {}) {
     schema: 'selector-probe/v2',
     jobId: request.in_RunId,
     utc: new Date().toISOString().replace('Z', '0000Z'),
-    profile: 'web23',
+    profile: web,
     mode,
     state: 'VERIFIED',
     step: 'Finished',

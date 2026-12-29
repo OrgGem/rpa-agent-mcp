@@ -5,12 +5,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, cpSync, writeFileSync, readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { Engine } from '../dist/engine.js';
-import { makeReport } from './samples.mjs';
+import { validateEvidence } from '../dist/evidence.js';
+import { selectedWebProfile, webProfiles } from '../dist/web.js';
+import { makeReport, makeRequest } from './samples.mjs';
 const source = fileURLToPath(new URL('../..', import.meta.url));
-const setup = (t, modify = () => {}) => {
+const setup = (t, modify = () => {}, web = 'web23') => {
   const root = mkdtempSync(join(tmpdir(), 'MCP Unit '));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const d of ['mcp/baseline', 'tools', 'lab', 'SelectorProbe'])
+  const folder = webProfiles[web].folder;
+  for (const d of ['mcp/baseline', 'tools', 'lab', folder])
     cpSync(join(source, d), join(root, d), { recursive: true });
   const jobs = join(root, 'jobs');
   const config = [
@@ -21,13 +24,14 @@ const setup = (t, modify = () => {}) => {
       tags: ['BUTTON', 'SPAN'],
       aliases: { save: 'Save', cancel: 'Cancel' },
     },
+    { name: 'orders-chrome', browser: 'Chrome', title: 'Orders QA', rootId: 'panel', tags: ['BUTTON'] },
   ];
   writeFileSync(join(root, 'mcp', 'scopes.json'), JSON.stringify(config));
   const mock = {
     runs: [],
     checks: [],
-    async check(r, d, mode) {
-      this.checks.push({ r, d, mode });
+    async check(r, d, mode, profile) {
+      this.checks.push({ r, d, mode, profile });
       return {
         code: mode === 'Build' ? 'BUILD_OK' : 'STATIC_OK',
         report: 'synthetic',
@@ -35,17 +39,96 @@ const setup = (t, modify = () => {}) => {
         fullVerified: false,
       };
     },
-    async probe(r, d, p, req) {
+    async probe(r, d, p, req, profile) {
       this.runs.push(req);
-      return makeReport(req, this.next);
+      return makeReport(req, { web: profile, ...this.next });
     },
   };
-  const file = join(root, 'SelectorProbe', 'SelectorProbe.xaml');
+  const file = join(root, folder, 'SelectorProbe.xaml');
   modify(root, file);
-  return { engine: new Engine(root, mock, jobs), mock, root, file, jobs };
+  return { engine: new Engine(root, mock, jobs, web), mock, root, file, jobs };
 };
 const pick = (r, t = 'search') => r.candidates.find((c) => c.target === t).candidateId;
 const attach = { scope: 'orders', tag: 'BUTTON' };
+test('chrome23 requires explicit opt-in at both server and scope, while legacy scopes stay Edge-only', async (t) => {
+  assert.equal(selectedWebProfile('chrome23'), 'chrome23');
+  for (const value of ['Chrome23', 'chrome23 ', 'chrome24', 'chrome']) {
+    assert.throws(() => selectedWebProfile(value), /SELECTORPROBE_PROFILE/);
+  }
+  const chrome = { scope: 'orders-chrome', tag: 'BUTTON' };
+  for (const web of ['web23', 'web24', 'chrome23']) {
+    const { engine, mock } = setup(t, undefined, web);
+    const isChrome = web === 'chrome23';
+    const report = await engine.call('project_inspect', {});
+    assert.equal(report.code, 'PROFILE_OK');
+    assert.equal(report.required.profile, web);
+    assert.deepEqual(report.scopes.map((s) => s.name), ['lab', isChrome ? chrome.scope : attach.scope]);
+    assert.equal(report.scopes[1].browser, isChrome ? 'Chrome' : undefined);
+    if (isChrome) {
+      assert.equal(report.required.dependencies['UiPath.UIAutomation.Activities'], '[23.10.17]');
+      assert.equal(report.required.dependencies['UiPath.System.Activities'], '[23.10.6]');
+    }
+    assert.equal((await engine.call('uia_inspect', isChrome ? attach : chrome)).code, 'SCOPE_DENIED');
+    assert.equal((await engine.call('uia_inspect', { ...attach, browser: 'Chrome' })).code, 'INVALID_ARGUMENT');
+    assert.equal(mock.checks.length, 0);
+    const r = await engine.call('uia_inspect', isChrome ? chrome : attach);
+    assert.equal(r.code, 'VERIFIED_CURRENT_PAGE');
+    assert.equal(mock.checks[0].profile, web);
+    assert.equal(mock.runs[0].in_PageSelector,
+      isChrome ? "<html app='chrome.exe' title='Orders QA' />" : "<html app='msedge.exe' title='Orders QA' />");
+    assert.doesNotMatch(JSON.stringify(r), /Orders QA|chrome\.exe|msedge\.exe/);
+    const lab = await engine.call('uia_inspect', {});
+    assert.equal(lab.code, 'VERIFIED');
+    assert.equal(lab.webProfile, web);
+  }
+});
+
+test('rejects cross-browser evidence even with a matching profile, including duplicated app attributes', () => {
+  const start = Date.now();
+  const lab = makeRequest();
+  for (const [web, other] of [['web23', 'chrome23'], ['web24', 'chrome23'], ['chrome23', 'web23']]) {
+    const report = makeReport(lab, { web: other });
+    assert.throws(() => validateEvidence(report, lab, start, web), /INVALID_EVIDENCE/);
+    assert.throws(() => validateEvidence({ ...report, profile: web }, lab, start, web), /INVALID_EVIDENCE/);
+    for (const extra of ['', " app='" + webProfiles[web].app + "'"]) {
+      const req = makeRequest({
+        in_PageSelector: "<html app='" + webProfiles[other].app + "'" + extra + " title='Orders QA' />",
+        in_RootSelector: "<webctrl tag='DIV' id='panel' />",
+      });
+      assert.throws(() => validateEvidence(makeReport(req, { web }), req, start, web), /INVALID_EVIDENCE/);
+    }
+  }
+});
+
+test('Chrome startup errors identify the stage without exposing selectors or page text', () => {
+  const start = Date.now();
+  const req = makeRequest();
+  const report = {
+    ...makeReport(req, { web: 'chrome23' }), state: 'ROBOT_ERROR', verified: false,
+    errorType: 'UiPath.Core.UninitializedNodeException', passesCompleted: 0, observations: [],
+    checks: [], result: '', lastMatchCount: 0, ordersClicks: -1, controlClicks: -1,
+  };
+  const mismatch = { ...report, step: 'Read document body tag', state: 'WRONG_PAGE',
+    errorType: 'System.InvalidOperationException' };
+  assert.deepEqual(validateEvidence(mismatch, req, start, 'chrome23').robotDiagnostic,
+    {step:'READ_BODY_TAG', errorType:'System.InvalidOperationException'});
+  for (const [step, code] of [
+    ['Open Chrome with UiPath extension', 'OPEN_BROWSER'],
+    ['Find Chrome lab marker', 'FIND_LAB_MARKER'],
+    ['Read Chrome lab marker', 'READ_LAB_MARKER'],
+    ['Resolve document body', 'RESOLVE_BODY'],
+    ['Read document body tag', 'READ_BODY_TAG'],
+    ['Resolve body in bound tab', 'RESOLVE_BOUND_BODY'],
+    ['Check local URL before reading the page', 'CHECK_URL_BEFORE_READ'],
+    ['Refresh Chrome', 'REFRESH_BROWSER'],
+    ['Find Chrome lab marker PRIVATE', 'OTHER'],
+  ]) {
+    const result = validateEvidence({ ...report, step }, req, start, 'chrome23');
+    assert.deepEqual(result.robotDiagnostic, { step: code, errorType: report.errorType });
+    assert.deepEqual(result.candidates, []);
+    assert.equal(result.verified, false);
+  }
+});
 test('three scoped lab selectors, repeated verification, one Lookup, rotate and invalidate', async (t) => {
   const { engine: e, mock } = setup(t);
   const r = await e.call('uia_inspect', { labMode: 'iframe' });
@@ -225,7 +308,6 @@ test('a Robot error returns a sanitized diagnostic without issuing a candidate o
 
 test('failed CLI diagnostics require current matching TEMP evidence and cannot disclose arbitrary strings', async (t) => {
   const { failedProbeDiagnostic, ProbeFailure } = await import('../dist/native.js');
-  const { makeRequest } = await import('./samples.mjs');
   const { root, engine, mock } = setup(t);
   const start = Date.now() - 2000;
   const req = makeRequest();

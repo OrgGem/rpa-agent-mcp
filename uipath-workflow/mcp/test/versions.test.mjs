@@ -432,7 +432,7 @@ test('unknown package metadata and unapproved packages remain visibly distinct',
 });
 
 test('web lab profile rejects unknown values instead of selecting the wrong baseline', () => {
-  for (const profile of ['web23', 'web24']) assert.equal(selectedWebProfile(profile), profile);
+  for (const profile of ['web23', 'web24', 'chrome23']) assert.equal(selectedWebProfile(profile), profile);
   for (const profile of ['', 'web24 ', 'WEB24', '2024.10', 'web25', '../web23'])
     assert.throws(() => selectedWebProfile(profile), /SELECTORPROBE_PROFILE/);
 });

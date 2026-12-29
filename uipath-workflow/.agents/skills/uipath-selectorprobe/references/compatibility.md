@@ -2,7 +2,7 @@
 
 ## Trusted inputs
 
-Use the repository's `uipath-workflow/` module. Read project.json, project_compatibility and workflow_inspect before changing anything. Match the requested Studio line, existing targetFramework, VisualBasic, approved exact dependency pins and the relevant XAML scope. A version string alone cannot justify a migration. The Edge lab supports 2023.10 (`web23`) and 2024.10 (`web24`). Treat the lab version and the target business project version independently. Never copy probe XML into a different project as a version reference.
+Use the repository's `uipath-workflow/` module. Read project.json, project_compatibility and workflow_inspect before changing anything. Match the requested Studio line, existing targetFramework, VisualBasic, approved exact dependency pins and the relevant XAML scope. A version string alone cannot justify a migration. The Chrome lab supports 2023.10 (`chrome23`). The Edge lab supports 2023.10 (`web23`) and 2024.10 (`web24`). Treat the lab version and the target business project version independently. Never copy probe XML into a different project as a version reference.
 
 | Line | Targets in MCP | Example Studio | System / UIAutomation / Excel / Testing / Mail in this installer |
 |---|---|---|---|

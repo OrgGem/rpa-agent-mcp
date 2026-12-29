@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { probeSelector } from '../selector.mjs';
+import { probeChromeBody, probeSelector } from '../selector.mjs';
 
 const opts = { name: 'orders', tags: ['BUTTON'], readOnly: true, shareSelectors: true };
 const project = { code: 'PROFILE_OK', exact: true, scopes: [opts], required: {profile: 'web24'}, windows: true };
@@ -47,4 +47,33 @@ test('only fresh verified relative XML from the approved scope can leave the CLI
     assert.equal(other.result.code, 'STALE_TARGET');
     assert.equal(other.result.selector, undefined);
   }
+});
+
+test('Chrome BODY check isolates the lab, confirms native evidence, never implies JS ran', async () => {
+  const chrome = { ...project, required: { profile: 'chrome23' } };
+  const result = { scope: 'lab', labMode: 'normal', webProfile: 'chrome23', source: 'UiPath',
+    jobId: 'c'.repeat(32), code: 'VERIFIED', readOnly: true, verified: true, matchCount: 1, check: 'GetText',
+    actual: 'Sẵn sàng', expected: 'Sẵn sàng', candidates: [candidate],
+    checks: Array(3).fill({ activity: 'GetText', passed: true, reason: 'PASS' }) };
+  const run = async (reply, p = chrome) => {
+    const calls = [];
+    const output = await probeChromeBody(async (name, args) => {
+      calls.push([name, args]);
+      return calls.length === 1 ? p : reply;
+    });
+    assert.deepEqual(calls, p === chrome
+      ? [['project_inspect', {}], ['uia_inspect', {scope:'lab', labMode:'normal'}]]
+      : [['project_inspect', {}]]);
+    assert.equal(output.injectJsTested, false);
+    assert.equal(output.verified, output.code === 'BODY_VERIFIED');
+    assert.doesNotMatch(JSON.stringify(output), /SECRET|UNTRUSTED/);
+    return output;
+  };
+  assert.equal((await run(result)).code, 'BODY_VERIFIED');
+  assert.equal((await run(result, project)).code, 'PROFILE_MISMATCH');
+  assert.equal((await run(result, { ...chrome, windows: false })).stage, 'windows_required');
+  for (const bad of [{webProfile:'web23'}, {actual:'bad'}, {readOnly:false}, {checks:[]}, {verified:false}])
+    assert.equal((await run({ ...result, ...bad })).code, 'INVALID_EVIDENCE');
+  const robotDiagnostic = {step:'RESOLVE_BODY', errorType:'UiPath.Core.UninitializedNodeException'};
+  assert.deepEqual((await run({code:'ROBOT_FAILED', robotDiagnostic})).robotDiagnostic, robotDiagnostic);
 });

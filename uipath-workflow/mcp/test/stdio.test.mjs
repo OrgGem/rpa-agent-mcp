@@ -7,11 +7,12 @@ import { mkdirSync, cpSync, writeFileSync, readFileSync, rmSync, mkdtempSync } f
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 const source = fileURLToPath(new URL('../..', import.meta.url));
-async function launch(t, web = 'web23') {
+async function launch(t, web = 'web23', scopes) {
   const root = mkdtempSync(join(tmpdir(), 'SelectorProbe SDK '));
-  for (const d of ['tools', 'lab', 'SelectorProbe', 'SelectorProbe24', 'mcp/baseline', 'mcp/server.mjs'])
+  for (const d of ['tools', 'lab', 'SelectorProbe', 'SelectorProbe24', 'SelectorProbeChrome23', 'mcp/baseline', 'mcp/server.mjs'])
     cpSync(join(source, d), join(root, d), { recursive: true });
-  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.2.1' });
+  if (scopes) writeFileSync(join(root, 'mcp/scopes.json'), JSON.stringify(scopes));
+  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.2.2' });
   t.after(async () => {
     await client.close();
     rmSync(root, { recursive: true, force: true });
@@ -181,4 +182,26 @@ test('web24 static validation repairs only the selected lab in an isolated copy'
   assert.equal(readFileSync(join(jobs, r.jobId, 'repair/SelectorProbe24/SelectorProbe.xaml'), 'utf8'), good);
   assert.equal(readFileSync(file, 'utf8'), bad);
   assert.equal(r.fullVerified, false);
+});
+
+test('chrome23 requires dedicated scopes and preserves 23.10 dependencies', async t => {
+  const shared = { title:'Orders', rootId:'orders', tags:['BUTTON'] };
+  const scopes = [{...shared, name:'legacy'}, {...shared, name:'dedicated', browser:'Chrome'}];
+  for (const profile of ['chrome23', 'web23', 'web24']) {
+    const { call } = await launch(t, profile, scopes);
+    const report = await call('project_inspect');
+    assert.equal(report.code, 'PROFILE_OK');
+    assert.deepEqual(report.scopes.map(x => x.name), ['lab', profile === 'chrome23' ? 'dedicated' : 'legacy']);
+    if (profile === 'chrome23') {
+      assert.equal(report.required.profile, 'chrome23');
+      assert.equal(report.required.studioVersion, '23.10.15.0');
+      assert.deepEqual(report.required.dependencies, {
+        'UiPath.System.Activities':'[23.10.6]', 'UiPath.UIAutomation.Activities':'[23.10.17]',
+      });
+      assert.deepEqual((await call('workflow_inspect')).dependencies, report.required.dependencies);
+      const plan = await call('studio_prepare');
+      assert.equal(plan.profile.release, '2023.10');
+      assert.deepEqual(plan.expected, report.required.dependencies);
+    }
+  }
 });

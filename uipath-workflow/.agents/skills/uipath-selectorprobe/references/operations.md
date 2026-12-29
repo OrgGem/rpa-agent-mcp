@@ -2,14 +2,14 @@
 
 ## Locate the tool
 
-Use the `uipath-workflow/` directory. Keep `tools`, `lab`, `SelectorProbe` and `SelectorProbe24` together. Check the `selector-verification/v1` build record separately from `selector-probe/v2` activity evidence. Use matching scripts and reports from the same release. For unrelated projects do not assume the bundled test suite exercises their workflows. For other Studio releases obtain a matching profile before executing.
+Use the `uipath-workflow/` directory. Keep `tools`, `lab`, `SelectorProbe`, `SelectorProbeChrome23` and `SelectorProbe24` together. Check the `selector-verification/v1` build record separately from `selector-probe/v2` activity evidence. Use matching scripts and reports from the same release. For unrelated projects do not assume the bundled test suite exercises their workflows. For other Studio releases obtain a matching profile before executing.
 
 ## Windows commands
 
-Run from `uipath-workflow/`. Default Studio installation paths and PATH are searched. Pass `-StudioDir` when needed. For MCP environment variables and Codex setup, see [the module README](../../../../README.md). Direct PowerShell scripts default to `web23` (Studio 2023.10) independently of MCP. Use `-WebProfile web24` for [Studio 2024.10](../../../../UIPATH-2024.md). The older verification wrappers use web23. Set `$web` once, then select the command for the requested scope. Full performs local form actions.
+Run from `uipath-workflow/`. Default Studio installation paths and PATH are searched. Pass `-StudioDir` when needed. For MCP environment variables and Codex setup, see [the module README](../../../../README.md). Direct PowerShell scripts default to `web23` (Studio 2023.10) independently of MCP. Use `-WebProfile chrome23` for Chrome on 2023.10 and `-WebProfile web24` for [Studio 2024.10](../../../../UIPATH-2024.md). The older verification wrappers use web23. Set `$web` once, then select the command for the requested scope. Full performs local form actions.
 
 ```powershell
-$web = 'web24'  # Use 'web23' for Studio 2023.10
+$web = 'web24'  # 2023.10 uses 'web23' (Edge) or 'chrome23' (Chrome)
 .\tools\Invoke-Verification.ps1 -Mode Static -WebProfile $web
 .\tools\Invoke-Verification.ps1 -Mode Build -WebProfile $web -StudioDir 'C:\Program Files\UiPath\Studio'
 .\tools\Invoke-Verification.ps1 -Mode ReadOnly -WebProfile $web
@@ -18,7 +18,7 @@ $web = 'web24'  # Use 'web23' for Studio 2023.10
 .\tests\Test-Evidence.ps1 -WebProfile $web
 ```
 
-`Test-Evidence.ps1` checks synthetic reports only. The optional CliPath must point to UiPath.CLI.Windows 23.10 for web23 or 24.10 for web24. It adds package analyze and uses package pack in place of Studio publish. Studio command-line analysis still runs. CLI pack and analyze alone do not perform Studio Validate Project. All packages and reports are local. `-ResultsDir` changes the output root. `-TimeoutSeconds` applies per process. PowerShell is only the launcher, local fixture server and evidence auditor. All browser automation must run through UiPath.
+`Test-Evidence.ps1` checks synthetic reports only. The optional CliPath must point to UiPath.CLI.Windows 23.10 for web23 and chrome23 or 24.10 for web24. It adds package analyze and uses package pack in place of Studio publish. Studio command-line analysis still runs. CLI pack and analyze alone do not perform Studio Validate Project. All packages and reports are local. `-ResultsDir` changes the output root. `-TimeoutSeconds` applies per process. PowerShell is only the launcher, local fixture server and evidence auditor. All browser automation must run through UiPath.
 
 For direct troubleshooting, the command forms are below. Prefer the wrapper for reproducible tests. Select only a trusted freshly published local package. Use a new 32-character lowercase hexadecimal suite ID. Do not run a Windows project directly via --file project.json or --file Main.xaml.
 
@@ -34,9 +34,9 @@ Start the supplied Start-Lab.cmd for direct lab runs. Use the same account and T
 
 ## Workflow calls
 
-For user-specified Edge tabs, invoke SelectorProbe.xaml in Studio or as a workflow with typed arguments. Use actual UI Explorer values from the project and explicit page scope. Avoid putting sensitive strings on a process command line.
+For user-specified Chrome or Edge tabs, invoke SelectorProbe.xaml in Studio or as a workflow with typed arguments. Use actual UI Explorer values from the project and explicit page scope. Avoid putting sensitive strings on a process command line.
 
-- `in_PageSelector` must be an html selector with app msedge.exe. Supply `in_RootSelector` as one webctrl and `in_Tag` such as BUTTON. Leave `in_Exercise=False`.
+- `in_PageSelector` must be an html selector with app `chrome.exe` for chrome23, `msedge.exe` for web23 or web24. Supply `in_RootSelector` as one webctrl and `in_Tag` such as BUTTON. Leave `in_Exercise=False`.
 - `in_Check=Identity` verifies re-resolution only. `GetText` compares `in_Expected` with the read text. `GetAttribute` also requires `in_Attribute` from id, name, aaname, role, title or tag. Comparisons trim the outside and are case-sensitive. Empty expectations for extraction return OBSERVED_ONLY.
 - On ambiguous matches inspect `out_CandidatesJson` and the full match count. Up to 20 candidates are returned. `in_SelectedId` is a literal DOM ID, never a placeholder, wildcard or selector. Use a new ID from the current page or narrow the root when stale. An ID-less page may require UI Explorer.
 - `observations[].nativeSelector` is raw capture. `observations[].selector` is the independently resolved selector relative to BrowserScope. VERIFIED_CURRENT_PAGE only covers the attached page. Review `checks[].reason` for the failing assertion.

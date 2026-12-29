@@ -1,12 +1,12 @@
 # UiPath Workflow MCP 3.2 and SelectorProbe
 
-Read [compatibility](compatibility.md) for business project versions. The built-in `probe` alias selects one Edge project for the lifetime of the server.
+Read [compatibility](compatibility.md) for business project versions. The built-in `probe` alias selects one browser project for the lifetime of the server.
 
 ## Start and inspect
 
-Use `uipath-workflow/` containing mcp/server.mjs, tools/, lab/, SelectorProbe/ and SelectorProbe24/. Node 20.19+ runs the bundled server without package installation. For the current npm `uip` CLI use Node 22+ for both the server and CLI. See MCP.md for local stdio client configuration. The server, PowerShell worker and Robot need the same Windows user and desktop. Keep one MCP session for a sequence of dependent calls. Only an operator configures approved Edge test pages in mcp/scopes.json.
+Use `uipath-workflow/` containing mcp/server.mjs, tools/, lab/, SelectorProbe/, SelectorProbeChrome23/ and SelectorProbe24/. Node 20.19+ runs the bundled server without package installation. For the current npm `uip` CLI use Node 22+ for both the server and CLI. See MCP.md for local stdio client configuration. The server, PowerShell worker and Robot need the same Windows user and desktop. Keep one MCP session for a sequence of dependent calls. Only an operator configures approved test pages in mcp/scopes.json.
 
-Before starting the client, choose `SELECTORPROBE_PROFILE=web24` for [Studio 2024.10](../../../../UIPATH-2024.md), or leave it unset for `web23` on 2023.10. For an existing local TOML, compare `node mcp/config.mjs --toml` and ensure `env_vars` forwards `SELECTORPROBE_PROFILE` and `UIPATH_STUDIO_DIR_2024_10`. Restart the client after a change. Verify `project_inspect.required.profile` before web actions. Do not send a profile field in a tool call. Registered business aliases such as `ref-2024` retain their manifest release in either session.
+Chrome on Studio 2023.10 uses `SELECTORPROBE_PROFILE=chrome23` and requires `"browser":"Chrome"` on each approved external scope. The local lab is built in. Use `uia_inspect` with scope `lab` and labMode `normal` to exercise Chrome BODY lookup and reading. This does not verify Inject JS. For Edge, before starting the client, choose `SELECTORPROBE_PROFILE=web24` for [Studio 2024.10](../../../../UIPATH-2024.md), or leave it unset for `web23` on 2023.10. For an existing local TOML, compare `node mcp/config.mjs --toml` and ensure `env_vars` forwards `SELECTORPROBE_PROFILE` and `UIPATH_STUDIO_DIR_2024_10`. Restart the client after a change. Verify `project_inspect.required.profile` before web actions. Do not send a profile field in a tool call. Registered business aliases such as `ref-2024` retain their manifest release in every session.
 
 Run these examples individually from the module directory. The first checks the MCP handshake and trusted project. The second calls the PowerShell static contract. The third runs the Full regression suite plus an additional MCP lab scenario with local clicks. Use it only for that requested scope.
 

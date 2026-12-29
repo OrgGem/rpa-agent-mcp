@@ -34,7 +34,7 @@ try {
   const init = await ask('initialize', {
     protocolVersion: '2025-06-18',
     capabilities: {},
-    clientInfo: { name: 'selectorprobe-call', version: '3.2.1' },
+    clientInfo: { name: 'selectorprobe-call', version: '3.2.2' },
   });
   if (!init.capabilities.tools) throw Error();
   send({ method: 'notifications/initialized' });

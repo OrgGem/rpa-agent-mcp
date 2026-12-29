@@ -11,14 +11,12 @@ param(
     [Parameter(Mandatory=$true)][string]$VerificationPath,
     [string]$StudioDir,
     [int]$TimeoutSeconds=180,
-    [ValidateSet('web23','web24')][string] $WebProfile='web23'
+    [ValidateSet('web23','chrome23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 $base=Split-Path -Parent $PSScriptRoot
 $WebProfile=$WebProfile.ToLowerInvariant()
-$folder=if ($WebProfile -ceq 'web24') { 'SelectorProbe24' } else { 'SelectorProbe' }
-$projectDir=Join-Path $base $folder
 $work=[IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($RequestPath))
 $stageDir=$work
 $Mode='Full'; $CliPath=''
@@ -79,7 +77,7 @@ function Confirm-Request($Job) {
         return
     }
     if ($Job.in_Exercise -or $Job.in_Mode -cne 'normal' -or
-        $Job.in_PageSelector -cnotmatch "\A<html app='msedge\.exe' title='[\p{L}\p{M}\p{N}_ .:(),/|+-]{1,120}' />\z" -or
+        $Job.in_PageSelector -cnotmatch "\A<html app='$([regex]::Escape($probe.App))' title='[\p{L}\p{M}\p{N}_ .:(),/|+-]{1,120}' />\z" -or
         $Job.in_RootSelector -cnotmatch "\A<webctrl tag='[A-Z][A-Z0-9-]{0,24}' id='[\p{L}\p{M}\p{N}_.:-]{1,80}' />\z" -or
         $Job.in_Expected -cnotmatch '\A[\p{L}\p{M}\p{N}_ .:(),/|+-]{0,120}\z' -or
         $Job.in_SelectedId -cnotmatch '\A[\p{L}\p{M}\p{N}_.:-]{0,80}\z' -or
@@ -122,7 +120,7 @@ function Confirm-Build($Build) {
         $Build.cliAnalysis -cnotin @('PASS','NOT_REQUESTED') -or
         ($Build.cliAnalysis -ceq 'PASS' -and ($Build.exits.'uipcli-analyze' -ne 0 -or $Build.exits.'uipcli-pack' -ne 0)) -or
         ($Build.cliAnalysis -ceq 'NOT_REQUESTED' -and $Build.exits.'studio-publish' -ne 0)) { throw 'Unverified build' }
-    $legacyCli=($WebProfile -ceq 'web23' -and $Build.tools.StudioCli -ceq 'unknown')
+    $legacyCli=($probe.Release -ceq '2023.10' -and $Build.tools.StudioCli -ceq 'unknown')
     if (-not (Test-BusinessVersion $Build.tools.Studio $required) -or
         (-not $legacyCli -and -not (Test-BusinessVersion $Build.tools.StudioCli $required)) -or
         ($Build.cliAnalysis -ceq 'PASS' -and -not (Test-BusinessVersion $Build.tools.CliVersion $required)) -or
@@ -162,7 +160,7 @@ function Confirm-Report($Report,$Job,[datetime]$Start,[datetime]$End) {
     } else {
         $expected.mode=$Job.in_Mode
         $expected.rootSource='fixture'
-        $expected.browserSelector="<html app='msedge.exe' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=$($Job.in_Mode)' />"
+        $expected.browserSelector="<html app='$($probe.App)' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=$($Job.in_Mode)' />"
         $expected.root="<webctrl tag='DIV' id='orders-panel' />"
         $expected.check='gettext'
         if ($Job.in_Exercise) { $expected.orderCode=$Job.in_OrderCode; $expected.check='lookup' }
@@ -192,6 +190,8 @@ function Confirm-Report($Report,$Job,[datetime]$Start,[datetime]$End) {
 
 try {
     . (Join-Path $PSScriptRoot 'Host.ps1')
+    $probe=Get-ProbeWebProfile $WebProfile
+    $projectDir=Join-Path $base $probe.Folder
     Confirm-LocalFile $RequestPath 'request.json' 64KB
     if ($TimeoutSeconds -lt 1 -or $TimeoutSeconds -gt 7200 -or
         (Test-Path -LiteralPath (Join-Path $work 'result.json')) -or
@@ -200,7 +200,7 @@ try {
     Confirm-Request $job
     $json=ConvertTo-RobotInput $job
     $stage='environment'; $status='BLOCKED'; $code=2
-    if ($WebProfile -ceq 'web24') {
+    if ($probe.Release -ceq '2024.10') {
         $meta=Get-Content -LiteralPath (Join-Path $projectDir 'project.json') -Encoding UTF8 -Raw | ConvertFrom-Json
         $required=Get-BusinessProfile $meta
         if ($required.Release -cne '2024.10') { throw 'Wrong project release' }

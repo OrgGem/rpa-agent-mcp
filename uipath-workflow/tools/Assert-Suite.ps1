@@ -11,10 +11,13 @@ param(
     [switch] $Exercise,
     [string] $ReportDir = [IO.Path]::GetTempPath(),
     [string] $ArchiveDir,
-    [ValidateSet('web23','web24')][string] $WebProfile='web23'
+    [ValidateSet('web23','chrome23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Host.ps1')
+$WebProfile=$WebProfile.ToLowerInvariant()
+$probe=Get-ProbeWebProfile $WebProfile
 if ($SuiteId -cnotmatch '\A[0-9a-f]{32}\z') { throw 'Invalid suite ID format.' }
 $start = $StartedUtc.ToUniversalTime()
 $end = [datetime]::UtcNow
@@ -161,11 +164,11 @@ for ($i = 0; $i -lt $total; $i++) {
     $errorType = if ($negative) { 'System.InvalidOperationException' } else { $null }
     $url = "http://127.0.0.1:18763/?mode=$mode"
     Assert-Fields $case @{
-        schema='selector-probe/v2'; jobId=$job; profile=$WebProfile.ToLowerInvariant(); mode=$mode; state=$state
+        schema='selector-probe/v2'; jobId=$job; profile=$WebProfile; mode=$mode; state=$state
         step=$step; errorType=$errorType; passesCompleted=$passes; lastMatchCount=$lastCount
         readOnly=(-not $Exercise); clickAttempted=$clicked; ordersClicks=[int]$clicked; controlClicks=0
         check=$action; selectedId=''; attribute=''; orderCode=$order; expected=$wanted; result=$actual
-        browserSelector="<html app='msedge.exe' title='SelectorProbe Lab - Orders' url='$url' />"
+        browserSelector="<html app='$($probe.App)' title='SelectorProbe Lab - Orders' url='$url' />"
         root=$root; rootSource='fixture'; verifiedField='selector'; verified=(-not $negative); candidatesTruncated=$false
     } $where
     if (($case.polls -isnot [int] -and $case.polls -isnot [long]) -or

@@ -1,5 +1,5 @@
-// Run both profiles with node --test test/bridge.mock.mjs.
-// Set SELECTORPROBE_PROFILE to web23 or web24 to test just that profile.
+// Run all profiles with node --test test/bridge.mock.mjs.
+// Set SELECTORPROBE_PROFILE to web23, web24 or chrome23 to test just that profile.
 // Uses only Node and PowerShell. Mock Studio/Robot, no UI, no network.
 // Only the temporary copy of Host.ps1 below may run in this harness.
 import {test} from 'node:test';
@@ -16,11 +16,12 @@ import {makeRequest} from './samples.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const profiles = {
   web23: {folder:'SelectorProbe', version:'2023.10.15'},
+  chrome23: {folder:'SelectorProbeChrome23', version:'2023.10.15'},
   web24: {folder:'SelectorProbe24', version:'2024.10.10'},
 };
 const selected = process.env.SELECTORPROBE_PROFILE;
 if (selected !== undefined && !Object.hasOwn(profiles, selected)) {
-  throw new Error('Expected SELECTORPROBE_PROFILE=web23 or web24');
+  throw new Error('Expected SELECTORPROBE_PROFILE=web23, web24 or chrome23');
 }
 const ps = process.platform === 'win32'
   ? join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -149,11 +150,12 @@ exit $LASTEXITCODE
       build.tools.Robot = profiles[other].version;
     }
     write(report, JSON.stringify(build));
+    const useChrome = (webProfile === 'chrome23') !== (name === 'wrongbrowser');
     const req = name.startsWith('lab') ? makeRequest({
       in_Mode:({labmissing:'missing', labambig:'duplicate', labroot:'wrongroot'})[name] ?? 'normal',
       in_Exercise:name === 'labclick',
     }) : makeRequest({
-      in_PageSelector:"<html app='msedge.exe' title='Tìm kiếm đơn hàng 01/10 (A+B)' />",
+      in_PageSelector:"<html app='" + (useChrome ? 'chrome.exe' : 'msedge.exe') + "' title='Tìm kiếm đơn hàng 01/10 (A+B)' />",
       in_RootSelector:"<webctrl tag='DIV' id='đơn-hàng' />", in_SelectedId:'id_đăng-ký',
       in_Check:'GetText', in_Expected:'Đã giao | Sẵn sàng',
     });
@@ -190,9 +192,9 @@ for (const profile of selected ? [selected] : Object.keys(profiles)) {
     const run = createFixture(base, profile);
     for (const [code, exit, scenarios] of [
       ['OK',0,'text attr identity labread labclick labmissing labambig labroot'],
-      ['INVALID_REQUEST',1,'extra nocheck exercise exerciseType wrongroot quote dup'],
+      ['INVALID_REQUEST',1,'extra nocheck exercise exerciseType wrongroot wrongbrowser quote dup'],
       ['INVALID_BUILD',1,'package feed build buildprofile buildstudio buildcli buildpack buildrobot'],
-      ['INVALID_REPORT',1,'noreport mismatch reportprofile scope mode expected badtime mtime click control'],
+      ['INVALID_REPORT',1,'noreport mismatch reportprofile wrongreceipt scope mode expected badtime mtime click control'],
       ['ROBOT_FAILED',1,'robotfail'], ['SOURCE_CHANGED',1,'source'],
       ['BLOCKED',2,'pending toolchain'], ['RUN_ID_EXISTS',1,'exists'], ['BUSY',4,'busy'], ['TIMEOUT',3,'timeout'],
     ]) {

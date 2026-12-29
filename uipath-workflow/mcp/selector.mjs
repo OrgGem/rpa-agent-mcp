@@ -39,27 +39,49 @@ export async function probeSelector(call, scope, tag, verify, alias) {
   return { ...detail, verified: true, selectorStatus: c.selectorStatus, selector };
 }
 
+// One read-only execution against the pinned loopback lab. No arbitrary URL or JavaScript.
+export async function probeChromeBody(call) {
+  const info = { webProfile: 'chrome23', injectJsTested: false, verified: false };
+  const p = await call('project_inspect', {});
+  if (p.code !== 'PROFILE_OK' || !p.exact || p.required?.profile !== info.webProfile)
+    return { ...info, code: p.code === 'PROFILE_OK' ? 'PROFILE_MISMATCH' : p.code, stage: 'profile' };
+  if (!p.windows) return { ...info, code: 'BLOCKED', stage: 'windows_required' };
+  const r = await call('uia_inspect', { scope: 'lab', labMode: 'normal' });
+  const status = { ...info, code: r.code, stage: r.stage, jobId: r.jobId, robotDiagnostic: r.robotDiagnostic, next: r.next };
+  if (r.code !== 'VERIFIED') return status;
+  if (r.webProfile !== info.webProfile || r.source !== 'UiPath' || r.scope !== 'lab' || r.labMode !== 'normal' ||
+      r.readOnly !== true || r.verified !== true || r.matchCount !== 1 || r.check !== 'GetText' ||
+      r.expected !== 'Sẵn sàng' || r.actual !== r.expected || !/^[a-f0-9]{32}$/.test(r.jobId) ||
+      r.checks?.length !== 3 || !r.checks.every(c => c.activity === 'GetText' && c.passed === true && c.reason === 'PASS'))
+    return { ...status, code: 'INVALID_EVIDENCE', stage: 'chrome_lab' };
+  return { ...status, code: 'BODY_VERIFIED', verified: true };
+}
+
 async function main() {
   const [scope, tag, mode, alias, extra] = process.argv.slice(2);
-  if (!scope || scope === 'lab' || !tag || !['--check', '--verify'].includes(mode) ||
-      extra !== undefined || (alias !== undefined && (!alias.trim() || mode !== '--verify'))) {
+  const body = scope === '--chrome23-body' && tag === undefined;
+  if (!body && (!scope || scope.startsWith('--') || scope === 'lab' || !tag || !['--check', '--verify'].includes(mode) ||
+      extra !== undefined || (alias !== undefined && (!alias.trim() || mode !== '--verify')))) {
+    console.error('node mcp/selector.mjs --chrome23-body');
     console.error('node mcp/selector.mjs <scope> <TAG> --check | --verify [configured-alias]');
     process.exitCode = 2;
     return;
   }
   const child = spawn(process.execPath, [fileURLToPath(new URL('./call.mjs', import.meta.url))],
-    { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
+    { env: body ? { ...process.env, SELECTORPROBE_PROFILE: 'chrome23' } : process.env,
+      shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
   const stream = lines[Symbol.asyncIterator]();
   child.stdin.on('error', () => lines.close());
   child.on('error', () => lines.close());
   try {
-    const result = await probeSelector(async (name, args) => {
+    const call = async (name, args) => {
       child.stdin.write(JSON.stringify({ name, arguments: args }) + '\n');
       const { value, done } = await stream.next();
       if (done) throw Error();
       return JSON.parse(value);
-    }, scope, tag, mode === '--verify', alias);
+    };
+    const result = body ? await probeChromeBody(call) : await probeSelector(call, scope, tag, mode === '--verify', alias);
     console.log(JSON.stringify(result));
     if (result.code !== 'SCOPE_OK' && !result.verified) process.exitCode = 1;
   } catch {

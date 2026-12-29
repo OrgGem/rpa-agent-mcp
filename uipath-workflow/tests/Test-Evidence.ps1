@@ -5,7 +5,7 @@ Offline regression tests for Assert-Suite. Uses generated reports in a fresh
 temporary folder. Never starts a Robot or writes into the Robot report folder.
 #>
 [CmdletBinding()]
-param([ValidateSet('web23','web24')][string] $WebProfile='web23')
+param([ValidateSet('web23','chrome23','web24')][string] $WebProfile='web23')
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $assertor = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/Assert-Suite.ps1'
@@ -13,6 +13,8 @@ $testDir = Join-Path ([IO.Path]::GetTempPath()) ('Synthetic lab ' + [guid]::NewG
 $null = [IO.Directory]::CreateDirectory($testDir)
 $utf8 = [Text.UTF8Encoding]::new($true)
 $script:testCount = 0
+$app = if ($WebProfile -eq 'chrome23') { 'chrome.exe' } else { 'msedge.exe' }
+$otherApp = if ($app -ceq 'chrome.exe') { 'msedge.exe' } else { 'chrome.exe' }
 
 function Write-Sample($File, $Value) {
     [IO.File]::WriteAllText($File, (ConvertTo-Json -InputObject $Value -Depth 12 -Compress), $utf8)
@@ -49,7 +51,7 @@ function New-Sample([bool]$WithClicks) {
             state=$state; step='Finished'; errorType=$null; passesCompleted=3; lastMatchCount=1
             readOnly=(-not $WithClicks); clickAttempted=$clicked; ordersClicks=[int]$clicked; controlClicks=0
             orderCode=''; check='gettext'; selectedId=''; attribute=''; expected=$expected; result=$result
-            browserSelector="<html app='msedge.exe' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=$mode' />"
+            browserSelector="<html app='$app' title='SelectorProbe Lab - Orders' url='http://127.0.0.1:18763/?mode=$mode' />"
             root=$root; rootSource='fixture'; verifiedField='selector'; verified=(-not $negative)
             polls=[int]$clicked; candidatesTruncated=$false; observations=@(); checks=@(); candidates=@()
         }
@@ -144,7 +146,12 @@ try {
         } finally { [IO.File]::WriteAllBytes($summary,$saved) }
         $opts['ArchiveDir'] = $archive
         try { Check-RejectedCall 'archive collision' } finally { $opts.Remove('ArchiveDir') }
-        Expect-Rejection 'other web profile' $first {param($r) $r.profile=if ($WebProfile -eq 'web24') {'web23'} else {'web24'}}
+        foreach ($other in 'web23','chrome23','web24') {
+            if ($other -ne $WebProfile) {
+                Expect-Rejection 'other web profile' $first {param($r) $r.profile=$other}
+            }
+        }
+        Expect-Rejection 'other browser, same profile' $first {param($r) $r.browserSelector=$r.browserSelector.Replace($app,$otherApp)}
         Expect-Rejection 'false result' $summary {param($r) $r.passed=$false}
         Expect-Rejection 'string boolean' $summary {param($r) $r.passed='true'}
         Expect-Rejection 'suite mismatch' $summary {param($r) $r.suiteId=[guid]::NewGuid().ToString('N')}

@@ -191,15 +191,24 @@ function jsWorkflow(action, variables = declaration, members = '') {
       ${members}<Sequence sap:WorkflowViewState.IdRef="Seq_1">${variables}${action}</Sequence></Activity>`;
 }
 
-test('bind the existing Classic Inject JS target on a private revision only', async (t) => {
+const bodySelector = "&lt;webctrl tag='BODY' /&gt;";
+const injectBody = classic.replace('Selector="{x:Null}"', `Selector="${bodySelector}"`);
+const findBody = `<u:WaitUiElementAppear FoundElement="[webNode]" ContinueOnError="False">
+  <u:WaitUiElementAppear.Target><u:Target Element="{x:Null}" Selector="[&quot;${bodySelector}&quot;]"/>
+  </u:WaitUiElementAppear.Target></u:WaitUiElementAppear>`;
+const chromeDo = (actions) => `<u:OpenBrowser BrowserType="Chrome"><u:OpenBrowser.Body>
+  <ActivityAction x:TypeArguments="x:Object"><Sequence>${actions}</Sequence></ActivityAction>
+</u:OpenBrowser.Body></u:OpenBrowser>`;
+const replaceBody = { ...bind, replaceBodySelector: true };
+
+async function privateBinding(t, original, operation, studioVersion, activities) {
   const base = job(t);
   const project = 'orders';
   const dir = join(base, 'studio-work', project);
   mkdirSync(dir, { recursive: true });
   mkdirSync(join(base, 'mcp'));
-  const approved = { 'UiPath.UIAutomation.Activities': '24.10.12' };
+  const approved = { 'UiPath.UIAutomation.Activities': activities };
   writeFileSync(join(base, 'mcp/projects.json'), JSON.stringify([{ name: project, approved }]));
-  const original = jsWorkflow(classic);
   writeFileSync(join(dir, 'Main.xaml'), original);
   writeFileSync(
     join(dir, 'project.json'),
@@ -208,8 +217,8 @@ test('bind the existing Classic Inject JS target on a private revision only', as
       main: 'Main.xaml',
       expressionLanguage: 'VisualBasic',
       targetFramework: 'Windows',
-      studioVersion: '24.10.10.0',
-      dependencies: { 'UiPath.UIAutomation.Activities': '[24.10.12]' },
+      studioVersion,
+      dependencies: { 'UiPath.UIAutomation.Activities': '[' + activities + ']' },
       designOptions: { outputType: 'Process' },
     }),
   );
@@ -219,15 +228,61 @@ test('bind the existing Classic Inject JS target on a private revision only', as
   const req = { project, file: 'Main.xaml', baseHash };
   const bad = await engine.call('workflow_write', { ...req, compose: { idRef, targetElement: '[webNode]' } });
   assert.equal(bad.code, 'INVALID_ARGUMENT');
-  const r = await engine.call('workflow_write', { ...req, compose: bind });
+  const r = await engine.call('workflow_write', { ...req, compose: operation });
   assert.equal(r.code, 'REVISION_CREATED');
   assert.equal(r.verified, false);
   assert.ok(r.inspection.browser.warnings.includes('INJECT_JS_ELEMENT_REQUIRES_RUNTIME'));
   const revised = readFileSync(join(out, r.revision, 'src/Main.xaml'), 'utf8');
-  assert.match(revised, /<u:Target Element="\[webNode\]" Selector="\{x:Null\}" TimeoutMS="900"/);
   assert.match(revised, /ExecutionWorld="Page"/);
   assert.equal(readFileSync(join(dir, 'Main.xaml'), 'utf8'), original);
   assert.equal((await engine.call('workflow_open', { project })).baseHash, baseHash);
+  return revised;
+}
+
+test('bind the existing Classic Inject JS target on a private revision only', async (t) => {
+  const revised = await privateBinding(t, jsWorkflow(classic), bind, '24.10.10.0', '24.10.12');
+  assert.match(revised, /<u:Target Element="\[webNode\]" Selector="\{x:Null\}" TimeoutMS="900"/);
+});
+
+test('Chrome 23 BODY replacement is opt-in, scoped to Inject and leaves Find unchanged', async (t) => {
+  const original = jsWorkflow(chromeDo(findBody + injectBody));
+  assert.throws(() => composeXml(original, bind), { code: 'TARGET_TEMPLATE_REQUIRED' });
+  const revised = await privateBinding(t, original, replaceBody, '23.10.15.0', '23.10.17');
+  assert.match(revised, /<u:Target Element="\[webNode\]" TimeoutMS="900"\/>/);
+  assert.ok(revised.includes(findBody));
+  assert.equal(revised.match(/Selector=/g).length, 1);
+  const omitted = original.replace('Element="{x:Null}" Selector="&lt;', 'Selector="&lt;');
+  assert.match(composeXml(omitted, replaceBody), /<u:Target TimeoutMS="900" Element="\[webNode\]"\/>/);
+});
+
+test('BODY replacement rejects other targets, ambiguous data flow and unsafe scopes', () => {
+  const pair = findBody + injectBody;
+  for (const actions of [
+    injectBody,
+    findBody + classic,
+    findBody + injectBody.replace('BODY', 'BUTTON'),
+    findBody + injectBody.replace('BODY', "BODY' id='secret"),
+    findBody + injectBody.replace(bodySelector, "&lt;webctrl tag='IFRAME'/&gt;" + bodySelector),
+    findBody + injectBody.replace(bodySelector, '[framePath &amp; &quot;' + bodySelector + '&quot;]'),
+    findBody + injectBody.replace('Element="{x:Null}"', 'Element="[other]"'),
+    findBody + injectBody.replace('TimeoutMS', 'ImageBase64="saved" TimeoutMS'),
+    findBody + '<WriteLine Text="intervening step"/>' + injectBody,
+    findBody.replace('BODY', 'INPUT') + injectBody,
+    findBody.replace('webNode', 'other') + injectBody,
+    findBody.replace('False', 'True') + injectBody,
+    findBody.replace('False', '[ignore]') + injectBody,
+    findBody.replace('Element="{x:Null}"', 'Element="[other]"') + injectBody,
+  ]) {
+    assert.throws(() => composeXml(jsWorkflow(chromeDo(actions)), replaceBody), {
+      code: 'TARGET_TEMPLATE_REQUIRED',
+    });
+  }
+  for (const scope of [pair, chromeDo(pair).replace('Chrome', 'Edge'), chromeDo(findBody) + injectBody])
+    assert.throws(() => composeXml(jsWorkflow(scope), replaceBody), { code: 'TARGET_TEMPLATE_REQUIRED' });
+  assert.throws(() => composeXml(jsWorkflow(chromeDo(pair), ''), replaceBody), { code: 'TARGET_ELEMENT_REQUIRED' });
+  assert.throws(() => composeXml(jsWorkflow(chromeDo(pair)), { idRef, replaceBodySelector: true }), {
+    code: 'TARGET_TEMPLATE_REQUIRED',
+  });
 });
 
 test('bind a Modern template or CLI slot to an existing UiElement argument in scope', () => {

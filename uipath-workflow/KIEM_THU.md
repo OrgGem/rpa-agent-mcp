@@ -1,6 +1,13 @@
-# Kiểm thử UiPath Workflow MCP 3.2.1
+# Kiểm thử UiPath Workflow MCP 3.2.2
 
-## Selector và Inject JS Script
+## Chrome 2023.10 trong Open Browser
+
+- Trên Linux, `npm test` đạt 135/135. Ba worker trong `node --test test/bridge.mock.mjs test/business.mock.mjs test/studio.mock.mjs` đạt 220/220 kiểm thử với tiến trình UiPath mô phỏng. Đã kiểm tra riêng tệp XAML, thứ tự tìm marker và BODY trong Do, việc truyền UiElement, bước tìm lại trong BrowserScope và cách từ chối bằng chứng sai trình duyệt.
+- `chrome23`, `web23` và `web24` đạt `STATIC_OK` và 66 kiểm tra báo cáo tổng hợp cho từng profile. Xem thêm `tests/Test-WebProfiles.ps1` để thử chặn selector sai trình duyệt trước khi gọi Robot.
+- Trong thư mục tạm không có `node_modules`, client stdio nhận `INJECT_JS_BODY_REQUIRES_RUNTIME` từ mẫu giả lập, tạo revision với `replaceBodySelector` và lập kế hoạch có `INJECT_JS_ELEMENT_REQUIRES_RUNTIME`. SHA-256 của tệp ban đầu không đổi.
+- `node mcp/selector.mjs --chrome23-body` trên Linux dừng ở `windows_required`. [Kiểm tra trên Windows](INJECT-JS.md) vẫn cần cho cả lab Chrome và script nghiệp vụ. Không dùng kết quả lab để kết luận về Inject JS.
+
+## Selector và Inject JS Script 3.2.1
 
 - Trên Linux với Node.js và PowerShell 7.4.19, `npm test` trong `mcp/` đạt 125/125, bộ worker mô phỏng đạt 173/173. Mỗi profile `web23` và `web24` có `STATIC_OK` và qua 62 kiểm tra bằng chứng tổng hợp.
 - Trước khi sửa, trường hợp Classic chỉ có Page và không có Target bị bỏ qua khi kiểm tra tĩnh. Các ca mới kiểm tra Target trống, chỉ có anchor, xung đột Selector và Element, biến sai phạm vi, ẩn selector theo cấu hình và loại bỏ dữ liệu sai hoặc cũ khỏi chẩn đoán lỗi Robot.

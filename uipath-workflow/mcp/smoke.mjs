@@ -40,8 +40,8 @@ const toolNames = [
   'job_status',
 ];
 const web = process.env.SELECTORPROBE_PROFILE ?? 'web23';
-if (!['web23', 'web24'].includes(web)) {
-  console.error('Invalid SELECTORPROBE_PROFILE. Expected web23 or web24.');
+if (!['web23', 'web24', 'chrome23'].includes(web)) {
+  console.error('Invalid SELECTORPROBE_PROFILE. Expected web23, web24 or chrome23.');
   process.exit(2);
 }
 const required = web === 'web24' ? {
@@ -51,7 +51,7 @@ const required = web === 'web24' ? {
   expressionLanguage: 'VisualBasic',
   dependencies: { 'UiPath.System.Activities': '[24.10.7]', 'UiPath.UIAutomation.Activities': '[24.10.12]' },
 } : {
-  profile: 'web23',
+  profile: web,
   studioVersion: '23.10.15.0',
   targetFramework: 'Windows',
   expressionLanguage: 'VisualBasic',
@@ -160,7 +160,7 @@ async function basic() {
   const hello = await rpc('initialize', {
     protocolVersion,
     capabilities: {},
-    clientInfo: { name: 'selectorprobe-smoke', version: '3.2.1' },
+    clientInfo: { name: 'selectorprobe-smoke', version: '3.2.2' },
   });
   check(hello.protocolVersion === protocolVersion && hello.capabilities?.tools);
   send({ method: 'notifications/initialized' });

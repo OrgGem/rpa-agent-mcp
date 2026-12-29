@@ -19,7 +19,7 @@ function fixture(t, web = 'web23') {
   const runId = fresh(),
     base = newDir(join(runs, runId)),
     file = join(base, 'verification.json');
-  const source = Object.fromEntries(sourceFiles.map((f) => [f, digest(join(root, is24 ? 'SelectorProbe24' : 'SelectorProbe', f))]));
+  const source = Object.fromEntries(sourceFiles.map((f) => [f, digest(join(root, is24 ? 'SelectorProbe24' : web === 'chrome23' ? 'SelectorProbeChrome23' : 'SelectorProbe', f))]));
   const pkg = join(newDir(join(base, 'feed')), 'SelectorProbe.1.2.123.432.nupkg');
   writeFileSync(pkg, 'synthetic package, inert');
   const r = {
@@ -63,7 +63,7 @@ function fixture(t, web = 'web23') {
       .entries()) {
       const code = i === 7 ? 'TEST-105' : i === 8 ? 'TEST-404' : 'TEST-104';
       const req = makeRequest({ in_Mode: mode, in_OrderCode: code, in_Exercise: exercise });
-      const sample = JSON.parse(JSON.stringify(makeReport(req)).replaceAll('-test-', '-test' + i + '-'));
+      const sample = JSON.parse(JSON.stringify(makeReport(req, {web})).replaceAll('-test-', '-test' + i + '-'));
       sample.profile = web;
       const { jobId, state, verified, result } = sample;
       const path = join(dir, 'SelectorProbe-' + jobId + '.json');
@@ -158,5 +158,17 @@ test('web24 rejects a web23 build, mixed native toolchains and cross-profile cas
   }
   save(file, r);
   save(paths[0], { ...readJson(paths[0]), profile: 'web23' });
+  assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'readonly_case_1' });
+});
+
+test('chrome23 rejects Edge evidence even with identical Studio and dependencies', (t) => {
+  const { check, r, file, paths } = fixture(t, 'chrome23');
+  assert.deepEqual(check().suites, [7, 9]);
+  save(file, { ...r, webProfile: 'web23' });
+  assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'profile' });
+  save(file, r);
+  const sample = readJson(paths[0]);
+  sample.browserSelector = sample.browserSelector.replace('chrome.exe', 'msedge.exe');
+  save(paths[0], sample);
   assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'readonly_case_1' });
 });

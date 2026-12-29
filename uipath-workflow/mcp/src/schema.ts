@@ -5,6 +5,7 @@ import { stage, studioPlan, type Registered } from './studio.js';
 import { requireOk, Stop, plain } from './files.js';
 import { snapshot, sha } from './edit.js';
 import { packageFor, type Profile } from './profiles.js';
+import { isBareBodySelector } from './workflow.js';
 import type { z } from 'zod';
 import type { tools } from './tools.js';
 
@@ -298,7 +299,7 @@ export async function prepareActivity(
 
 // A declaration identifies a VB slot, never proof that Find Element populated it.
 // Reject shadowed names and unsupported declaration/scope shapes conservatively.
-function declaredElement(root: Element, context: Element, name: string) {
+function declaredElement(root: Element, context: Element, name: string, variableOnly = false) {
   if (!/^[A-Za-z_]\w{0,99}$/.test(name) || /^(Nothing|True|False|Me|MyBase|MyClass)$/i.test(name))
     return false;
   const declarations = all(root).filter(
@@ -319,6 +320,7 @@ function declaredElement(root: Element, context: Element, name: string) {
     owner.namespaceURI === NS &&
     owner.localName === 'Sequence';
   const argument =
+    !variableOnly &&
     decl.namespaceURI === X &&
     decl.localName === 'Property' &&
     section.namespaceURI === X &&
@@ -336,14 +338,55 @@ function declaredElement(root: Element, context: Element, name: string) {
   return false;
 }
 
-function bindJsElement(root: Element, context: Element, item: Element, name: string) {
+const targetField = /Target|Selector|Anchor|^(?:InputElement|Element|ImageBase64|CVText|NativeText)$/;
+function vacantTargets(node: Element, exceptSelector = false) {
+  // A nonempty second targeting strategy may refer to a different UI node.
+  return Array.from(node.attributes).every((attr) => {
+    if (attr.namespaceURI === XMLNS || !targetField.test(attr.localName ?? '')) return true;
+    if (exceptSelector && attr.name === 'Selector') return true;
+    const value = attr.value.trim(),
+      nil = /^\{([\w.-]+):Null\}$/.exec(value);
+    return !value || /^\[\s*Nothing\s*\]$/i.test(value) || (!!nil && node.lookupNamespaceURI(nil[1]) === X);
+  });
+}
+
+// A BODY replacement is narrower than filling a vacant template. Require an
+// adjacent Find Element for the same node in the same Chrome Open Browser.Do.
+// Do not infer data flow across branches, frames, navigation or other actions.
+function followsChromeBodyLookup(item: Element, name: string) {
+  const sequence = item.parentElement;
+  if (sequence?.namespaceURI !== NS || sequence.localName !== 'Sequence') return false;
+  const action = sequence.parentElement,
+    body = action?.parentElement,
+    browser = body?.parentElement;
+  if (
+    action?.namespaceURI !== NS || action.localName !== 'ActivityAction' ||
+    body?.namespaceURI !== UI || body.localName !== 'OpenBrowser.Body' ||
+    browser?.namespaceURI !== UI || browser.localName !== 'OpenBrowser' ||
+    browser.getAttribute('BrowserType') !== 'Chrome'
+  ) return false;
+  const siblings = elements(sequence);
+  const find = siblings[siblings.indexOf(item) - 1];
+  if (
+    find?.namespaceURI !== UI || find.localName !== 'WaitUiElementAppear' || !vacantTargets(find) ||
+    find.getAttribute('FoundElement')?.toLowerCase() !== '[' + name.toLowerCase() + ']' ||
+    (find.hasAttribute('ContinueOnError') && !/^(?:False|\[False\])$/i.test(find.getAttribute('ContinueOnError')!))
+  ) return false;
+  const parts = elements(find);
+  if (parts.length !== 1 || parts[0].namespaceURI !== UI || parts[0].localName !== 'WaitUiElementAppear.Target')
+    return false;
+  const targets = elements(parts[0]);
+  return targets.length === 1 && targets[0].namespaceURI === UI && targets[0].localName === 'Target' &&
+    !elements(targets[0]).length && isBareBodySelector(targets[0].getAttribute('Selector') ?? '') &&
+    vacantTargets(targets[0], true);
+}
+
+function bindJsElement(root: Element, context: Element, item: Element, name: string, replaceBody = false) {
   const ensure = (ok: boolean) => requireOk(ok, 'TARGET_TEMPLATE_REQUIRED', 'compose');
   const classic = item.namespaceURI === UI && item.localName === 'InjectJsScript';
   const modern = (item.namespaceURI === UI || item.namespaceURI === UI + '/uix') &&
     item.localName === 'NInjectJsScript';
   ensure(classic || modern);
-  // A nonempty second targeting strategy may refer to a different UI node.
-  const targetField = /Target|Selector|Anchor|^(?:InputElement|Element|ImageBase64|CVText|NativeText)$/;
   const parts = elements(item).filter((e) => targetField.test((e.localName ?? '').split('.').at(-1)!));
   ensure(parts.length === (classic ? 1 : 0));
   let slot = item;
@@ -355,19 +398,14 @@ function bindJsElement(root: Element, context: Element, item: Element, name: str
     ensure(slot.namespaceURI === UI && slot.localName === 'Target' && !elements(slot).length);
   }
   const fields = (classic ? ['Element'] : ['InputElement', 'Element']).filter((k) => slot.hasAttribute(k));
-  ensure(fields.length === 1);
-  for (const node of classic ? [item, slot] : [slot]) {
-    for (const attr of Array.from(node.attributes)) {
-      if (attr.namespaceURI === XMLNS || !targetField.test(attr.localName ?? '')) continue;
-      const value = attr.value.trim(),
-        nil = /^\{([\w.-]+):Null\}$/.exec(value);
-      ensure(
-        !value || /^\[\s*Nothing\s*\]$/i.test(value) || (!!nil && node.lookupNamespaceURI(nil[1]) === X),
-      );
-    }
-  }
-  requireOk(declaredElement(root, context, name), 'TARGET_ELEMENT_REQUIRED', 'compose');
-  slot.setAttribute(fields[0], '[' + name + ']');
+  if (replaceBody) {
+    ensure(classic && item === context && isBareBodySelector(slot.getAttribute('Selector') ?? ''));
+    ensure(followsChromeBodyLookup(item, name));
+  } else ensure(fields.length === 1);
+  ensure((!classic || vacantTargets(item)) && vacantTargets(slot, replaceBody));
+  requireOk(declaredElement(root, context, name, replaceBody), 'TARGET_ELEMENT_REQUIRED', 'compose');
+  if (replaceBody) slot.removeAttribute('Selector');
+  slot.setAttribute(classic ? 'Element' : fields[0], '[' + name + ']');
 }
 
 // A saved Studio workflow in this snapshot supplies the container, imports, scopes, Designer metadata and bindings.
@@ -404,9 +442,11 @@ export function composeXml(text: string, op: NonNullable<Compose>, candidate?: C
   }
   const allowed = candidate?.fields ?? allowedAttrs(item);
   const changes = Object.entries(op.properties ?? {});
+  if (op.replaceBodySelector)
+    requireOk(!candidate && !op.template && !newClass && op.targetElement, 'TARGET_TEMPLATE_REQUIRED', 'compose');
   if (op.targetElement !== undefined) {
     requireOk(changes.length === 0, 'TARGET_TEMPLATE_REQUIRED', 'compose');
-    bindJsElement(root, parent, item, op.targetElement);
+    bindJsElement(root, parent, item, op.targetElement, op.replaceBodySelector);
   } else requireOk(candidate || changes.length > 0 || newClass, 'NO_CHANGES', 'compose');
   for (const [key, value] of changes) {
     requireOk(

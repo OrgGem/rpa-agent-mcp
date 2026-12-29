@@ -59,6 +59,17 @@ function Get-ProbeStudioFolders {
     }
 }
 
+# One explicit browser and source directory per probe. Never infer a browser
+# from user input, a report, the installed toolchain or an open tab.
+function Get-ProbeWebProfile([string]$Name) {
+    switch -CaseSensitive ($Name) {
+        'web23'    { return @{Folder='SelectorProbe'; Browser='Edge'; App='msedge.exe'; Release='2023.10'} }
+        'chrome23' { return @{Folder='SelectorProbeChrome23'; Browser='Chrome'; App='chrome.exe'; Release='2023.10'} }
+        'web24'    { return @{Folder='SelectorProbe24'; Browser='Edge'; App='msedge.exe'; Release='2024.10'} }
+        default    { throw 'Unsupported probe profile.' }
+    }
+}
+
 # Business project compatibility comes from the staged manifest, never from the
 # tool found first on PATH. Probe-only calls keep their 2023.10 defaults.
 function Test-BusinessVersion([string]$Version,[hashtable]$Compatibility) {
@@ -116,7 +127,7 @@ function Resolve-ProbeTools {
         $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
         if (-not [Environment]::UserInteractive -or $session -eq 0 -or
             (Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
-            throw 'Use an unlocked Windows desktop with the UiPath Edge extension.'
+            throw 'Use an unlocked Windows desktop with the UiPath extension for the selected browser.'
         }
     }
     Find-ProbeToolchain @PSBoundParameters
