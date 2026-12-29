@@ -1,167 +1,158 @@
-# UiPath Workflow MCP 3.1 · Studio 2021.10, 2022.10 và 2023.10
+# UiPath Workflow MCP 3.1
 
-**Bắt đầu với [hướng dẫn tạo và sửa activity bằng công cụ UiPath](AUTHORING.md).** MCP có 17 công cụ. Agent kiểm tra phiên bản và dependency, sử dụng CLI chính thức hoặc workflow do Studio lưu để tạo bản sao, sau đó mới lập ca kiểm thử và gọi Studio cùng Robot.
+Dùng Codex để đọc, sửa và kiểm thử workflow UiPath trên **bản sao** của project. Ví dụ đầu tiên dùng `ref-demo/Process.xaml` với dữ liệu giả. Bạn có thể kiểm tra kết nối và lập kế hoạch trên máy chỉ có Node.js. Để chạy activity thật, mở Codex trực tiếp trên máy Windows có Studio và Robot đúng phiên bản.
 
-## Thử ngoại tuyến
+| Thành phần | Vai trò |
+|---|---|
+| [Skill `$uipath-selectorprobe`](.agents/skills/uipath-selectorprobe/SKILL.md) và [AGENTS.md](AGENTS.md) | Hướng dẫn agent chọn activity, giữ đúng phiên bản, đọc kết quả và xử lý lỗi |
+| [MCP `uipath_selectorprobe`](MCP.md) | Cung cấp 17 công cụ qua stdio để kiểm tra project, tạo revision, build và chạy thử |
+| [CLI UiPath](AUTHORING.md) | `uip` lấy cấu trúc activity khi có hỗ trợ. Studio CLI quản lý dependency, phân tích và đóng gói cục bộ |
+| [UiPath Robot](BUSINESS.md) | Chạy gói kiểm thử một lần. MCP đối chiếu kết quả với kỳ vọng đã đặt trước |
+| [SelectorProbe](SELECTORPROBE.md) | Dùng activity UiPath lấy và kiểm tra selector Edge trên 2023.10 |
 
-Giải nén toàn bộ ZIP. Dùng Node.js 20.19 trở lên, không cần cài npm cho server đi kèm. Chạy trong thư mục chứa README.md.
+## 1. Clone đúng nhánh
+
+Cài [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/en/download) và [Codex CLI](https://developers.openai.com/codex/cli/). Dùng Node.js **22 trở lên** cho cả bộ có `uip`. Riêng MCP đóng gói sẵn yêu cầu Node.js từ 20.19. Ví dụ dùng PowerShell. Nếu thiếu Codex, chạy `npm install -g @openai/codex`.
+
+```powershell
+git clone --branch feature/uipath-workflow-authoring --single-branch https://github.com/OrgGem/rpa-agent-mcp.git
+Set-Location .\rpa-agent-mcp\uipath-workflow
+node --version
+codex --version
+Test-Path .\.agents\skills\uipath-selectorprobe\SKILL.md
+```
+
+Kết quả cuối cần là `True`. Nếu đã clone, kiểm tra `git status`, lưu riêng thay đổi đang làm và chuyển sang nhánh trên trước khi vào `uipath-workflow/`. **Chạy mọi lệnh tiếp theo từ thư mục này.** Bộ MCP đã có `mcp/server.mjs`. Bỏ qua `npm install` và `Setup.ps1` ở thư mục cha vì chúng phục vụ cầu nối Chrome riêng.
+
+## 2. Thử ngoại tuyến trước khi cấu hình Codex
 
 ```powershell
 node mcp/smoke.mjs
-node mcp/compat.mjs ref-2021 2021.10
-node mcp/compat.mjs ref-2022 2022.10
-node mcp/verify.mjs examples/ref-template-2021.json --plan
-node mcp/verify.mjs examples/ref-config-2022.json --plan
-node mcp/verify.mjs examples/ref-batch-2022.json --plan
-node mcp/config.mjs --toml
+node mcp/compat.mjs ref-demo 2023.10
+node mcp/verify.mjs examples/ref-order.json --plan
 ```
 
-Mẫu 2021.10.10 dùng Windows-Legacy. Mẫu 2022.10.18 dùng Windows. Cả hai dùng VB, đọc Data/Config.xlsx trong Init và xử lý bốn giao dịch giả. Mẫu 2023.10.15 Windows giữ nguyên phần mô phỏng in-memory. Không nâng phiên bản project để chạy ví dụ.
+- `MCP_OK` xác nhận client thử nghiệm kết nối được với server và nhận 17 công cụ.
+- `COMPATIBILITY_REPORT` cho biết phiên bản và dependency. Đọc `warnings` khi gặp `REVIEW`. Dừng nếu `status=BLOCKED`.
+- `TEST_PLAN_READY` kèm `planHash`, `verified=false` và `robotRun=false` là kết quả đúng ở bước này. Plan tạo bản thử cục bộ, chưa gọi Studio hoặc Robot.
 
-| Nhu cầu | Tài liệu |
-|---|---|
-| Công cụ tạo activity và phương án dự phòng | [AUTHORING.md](AUTHORING.md) |
-| Ánh xạ gói, phiên bản, phụ thuộc gián tiếp và ví dụ công khai | [REFRAMEWORK-DEPENDENCIES.md](REFRAMEWORK-DEPENDENCIES.md) |
-| Project mẫu | [2021 Legacy](studio-work/ref-2021/README.vi.md) · [2022 Windows](studio-work/ref-2022/README.vi.md) · [2023 Windows](studio-work/ref-demo/README.vi.md) |
-| Thiết kế State Machine, xử lý lỗi và thử lại | [REFramework](REFramework-UiPath-2023.10.md) |
-| Đăng ký bản sao và chạy trên Windows | [BUSINESS.md](BUSINESS.md) · [Cấu hình MCP](MCP.md) |
-| Activity và import | [ACTIVITIES.md](ACTIVITIES.md) |
-| Bằng chứng và những bước cần kiểm tra trên Windows | [KIEM_THU.md](KIEM_THU.md) |
-
-Mỗi bản sửa có revision riêng. Dùng Plan để xem trước. Chỉ công nhận một ca chạy thành công khi có ACTIVITY_VERIFIED, verified=true và robotRun=true. Không bật quyền chạy cho project chưa được rà soát.
-
-## Phần riêng của SelectorProbe 2023.10
-
-Lệnh `node mcp/smoke.mjs --full` cùng hai tệp .cmd thuộc bộ web23. Phần dưới chỉ hướng dẫn chạy lab đó.
-
-## Bộ workflow 1.2
-
-**Trên Windows, giải nén toàn bộ thư mục rồi chạy Verify-Full.cmd.** Bộ chạy tự kiểm tra project, gọi Studio CLI, tạo gói cục bộ và gọi Robot. UiPath thực hiện tất cả thao tác trên Edge. PowerShell khởi động trang mẫu, điều phối lệnh và đối chiếu báo cáo bằng một bộ quy tắc độc lập.
-
-**Trạng thái bàn giao** · Đã kiểm tra mã nguồn và các tình huống giả lập. Chưa có kết quả chạy thật trên Windows. Xem [biên bản kiểm thử](KIEM_THU.md) và [hướng dẫn agent](AGENTS.md).
-
-| Workflow | Nhiệm vụ |
-|---|---|
-| `SelectorProbe.xaml` | Lấy selector bằng UiPath, tìm lại phần tử, chạy activity, đọc đầu ra, gọi bộ kiểm tra và trả JSON cho agent. Đây là workflow mặc định. |
-| `VerifyResult.xaml` | So sánh một kết quả cụ thể với kỳ vọng. Trả `out_Passed` và `out_Reason`. |
-| `RunSuite.xaml` | Gọi SelectorProbe bằng Invoke Workflow File, kiểm tra độc lập từng báo cáo và dừng khi phát hiện kết quả ngoài dự kiến. |
-
-Cấu hình đích là Studio và Robot 2023.10.x trên Windows, bản tham chiếu 2023.10.15, VB, UiPath.UIAutomation.Activities 23.10.17 và UiPath.System.Activities 23.10.6. Project bật Modern Design Experience và dùng các activity Classic để thao tác với Browser và UiElement.
-
-## 1. Xác minh tự động bằng CLI và Robot
-
-Chuẩn bị Studio và Robot 2023.10.x đã kích hoạt, dịch vụ Robot hoạt động, desktop Windows đang mở khóa, Edge có extension UiPath và nguồn package khôi phục được hai phiên bản đã ghim. Chạy bằng cùng tài khoản và thư mục TEMP với Robot. Đóng các tab lab thử tay để tránh nhầm ngữ cảnh. Không cần Orchestrator. Giữ nguyên cấu trúc sau khi giải nén vào đường dẫn cục bộ ngắn.
-
-**Verify-Full.cmd** chạy hai bộ ca liên tiếp. Bộ 7 ca chỉ đọc phải đạt trước khi bắt đầu bộ 9 ca có thao tác. Test có thể tự bấm 6 lần trên trang đơn hàng giả, mỗi ca dương đúng một lần. Tất cả thao tác ghi giới hạn tại 127.0.0.1. Không dùng công cụ này để chạy project lạ chưa kiểm tra.
-
-Lệnh tương đương khi đang ở thư mục giải nén trong PowerShell trên Windows như sau.
-
-```powershell
-powershell.exe -NoProfile -File .\tools\Invoke-Verification.ps1 -Mode Full
-```
-
-| Chế độ | Phạm vi | Kết quả khi đạt |
+| Studio và project VB mẫu | Kiểm tra phiên bản | Ca thử cùng phiên bản |
 |---|---|---|
-| Static | Cấu hình, dependency, 3 XAML, hướng và kiểu đối số, giới hạn thao tác | STATIC_OK |
-| Build | Static, Studio CLI Analyze, tạo và kiểm tra gói NUPKG | BUILD_OK |
-| ReadOnly | Build và Robot chạy 7 ca chỉ đọc | READ_ONLY_OK |
-| Full | ReadOnly và Robot chạy thêm 9 ca có thao tác | FULL_PASS |
+| [2021.10 Legacy](studio-work/ref-2021/README.vi.md) | `node mcp/compat.mjs ref-2021 2021.10` | `node mcp/verify.mjs examples/ref-order-2021.json --plan` |
+| [2022.10 Windows](studio-work/ref-2022/README.vi.md) | `node mcp/compat.mjs ref-2022 2022.10` | `node mcp/verify.mjs examples/ref-order-2022.json --plan` |
+| [2023.10 Windows](studio-work/ref-demo/README.vi.md) | `node mcp/compat.mjs ref-demo 2023.10` | `node mcp/verify.mjs examples/ref-order.json --plan` |
 
-**Đường chạy mặc định** dùng `UiPath.Studio.CommandLine.exe analyze` trên bản sao, đọc kết quả JSON rồi gọi `publish --target Custom` vào thư mục cục bộ mới. Không tải gói lên Orchestrator. Kiểm tra ID, phiên bản, nội dung gói và SHA-256. Robot chỉ nhận gói vừa tạo và điểm vào `RunSuite.xaml`.
+MCP nhận project Process VisualBasic 2021.10 và 2022.10 dạng Windows-Legacy hoặc Windows, riêng Windows 2021.10 cần từ bản vá 6. Dòng 2023.10 dùng Windows. Ba mẫu tự đăng ký với danh sách đích Robot trống. Giữ nguyên `project.json` và chọn mẫu khớp máy.
 
-**Tùy chọn CLI độc lập** dùng `-CliPath` trỏ đến `uipcli.exe` của UiPath.CLI.Windows 23.10 đã cài trên Windows. Khi đó, sau bước Studio Analyze, bộ chạy gọi thêm `package analyze` và tạo gói bằng `package pack` thay cho Studio Publish. Máy cần .NET 6 và .NET Desktop Runtime tương ứng. Cả hai đường chạy đều cần Studio CLI. Không kèm bộ cài hoặc giấy phép trong ZIP.
+## 3. Bật skill và kết nối MCP
+
+[Codex nhận skill theo thư mục](https://developers.openai.com/codex/skills/) khi khởi động từ `uipath-workflow/`. Skill nằm sẵn trong `.agents/skills/uipath-selectorprobe/`, gồm `SKILL.md`, hướng dẫn cho giao diện và 6 tài liệu tham chiếu. Không cần cài một bản toàn cục. Nếu đã có skill cùng tên, chọn bản trong repo.
 
 ```powershell
-.\tools\Invoke-Verification.ps1 -Mode Build -StudioDir 'C:\Program Files\UiPath\Studio'
-.\tools\Invoke-Verification.ps1 -Mode Full -CliPath 'C:\Tools\UiPathCLI\tools\uipcli.exe'
+node mcp/config.mjs --toml
+node mcp/setup-codex.mjs --install
+codex
 ```
 
-Để kiểm tra riêng lệnh **Validate Project** trong giao diện, mở `SelectorProbe\project.json` bằng Studio, nhấn Shift+F8 rồi lưu kết quả riêng. Trường FULL_PASS chỉ đánh giá đường chạy tự động đã mô tả. UiPath CLI độc lập không thực hiện Validate Project trong Analyze hoặc Pack.
+1. Lệnh đầu in cấu hình để xem trước. Lệnh thứ hai chỉ tạo `uipath-workflow/.codex/config.toml` trên máy hiện tại. `CONFIG_CREATED` hoặc `CONFIG_UNCHANGED` là thành công. Nếu gặp `CONFIG_EXISTS`, giữ cấu hình cũ và ghép thủ công duy nhất một khối `[mcp_servers.uipath_selectorprobe]` từ lệnh đầu. Tránh khai báo trùng với cấu hình người dùng.
+2. Đăng nhập Codex nếu cần. Kiểm tra repo trước khi xác nhận tin cậy project. [Cấu hình MCP theo project](https://developers.openai.com/codex/mcp/) chỉ có hiệu lực khi project được tin cậy. Mở lại phiên sau khi đổi cấu hình.
+3. Trong Codex, gõ `/mcp` để xem kết nối rồi gõ `$` và chọn `uipath-selectorprobe`. Trong PowerShell ở cùng thư mục, `codex mcp list` cho biết server nào đã được cấu hình. Với stdio cục bộ, cột xác thực có thể hiện `Unsupported`.
+4. Dán yêu cầu sau vào **Codex**, không dán vào PowerShell. Đối chiếu lời gọi công cụ và kết quả thực tế.
 
-### Đọc kết quả
+> $uipath-selectorprobe Dùng trực tiếp MCP uipath_selectorprobe. Gọi project_inspect và liệt kê bí danh project. Kiểm tra ref-demo 2023.10, mở và phân tích Process.xaml. Dùng examples/ref-order.json để gọi workflow_verify ở chế độ Plan. Báo code, planHash, robotRun và verified rồi dừng. Nếu thiếu MCP, báo lỗi kết nối và không chạy lệnh thay thế.
 
-Mỗi lượt in đường dẫn tới `%LOCALAPPDATA%\SelectorProbe\runs\<runId>\verification.json`. Dùng `-ResultsDir` để chọn thư mục cục bộ khác. Thư mục lượt chạy chứa bản sao nguồn, log, gói nếu đã tạo thành công và báo cáo từng bộ đã được kiểm chứng. Tệp `.prev` chỉ là trạng thái trước đó.
+Cần thấy `PROFILE_OK` trên bản clone sạch, các bí danh `probe`, `ref-demo`, `ref-2021`, `ref-2022` và cuối cùng `TEST_PLAN_READY`. Server do Codex tự khởi động. Với client JSON, chạy `node mcp/config.mjs` và ghép mục `mcpServers` theo [MCP.md](MCP.md).
 
-- Mã thoát 0 nghĩa là đạt phạm vi đã chọn. Chỉ xác nhận đủ kiểm tra tự động khi `mode=Full`, `verdict=FULL_PASS`, `fullVerified=true` và hai bộ có mã khác nhau đạt 7/7 và 9/9.
-- Mã 1 là FAILED. Xem `stage`, `message` và log đúng tên bước. Khi Robot trả 0 nhưng thiếu báo cáo, sai mã, lệch selector hoặc sai giá trị, bước đối chiếu vẫn thất bại.
-- Mã 2 là BLOCKED. Kiểm tra Windows, phiên desktop, thư mục Studio, khóa lượt chạy, file máy chủ lab và cổng 18763.
-- Mã 3 là INCONCLUSIVE. Mặc định tối đa 900 giây cho từng tiến trình, điều chỉnh qua `-TimeoutSeconds`. Hết thời gian chờ UiRobot.exe có thể vẫn còn job trong dịch vụ Robot. Kiểm tra Assistant trước khi chạy lại. Nếu lượt trước bị gián đoạn và **đã xác nhận** không còn job, dùng `-ConfirmedIdle` để giải phóng cờ chặn. Không tự động chạy lại.
+## 4. Chuẩn bị Studio, Robot và CLI trên Windows
 
-Chỉ chấp nhận báo cáo được tạo trong đúng lượt. Dữ liệu gốc nằm ở TEMP của Robot. Hai thư mục `robot-readonly` và `robot-exercise` lưu bản sao các tệp đã qua kiểm tra. Nếu bộ chạy dừng trước khi lưu bản sao, xem đường dẫn `suites[].report` và `cases[].reportPath` của lượt lỗi. Giữ thư mục kết quả cục bộ, đặc biệt là log có thể chứa tên tài khoản hoặc đường dẫn máy.
+Dùng Windows PowerShell 5.1, desktop đang mở khóa, Studio và Robot đã kích hoạt cùng dòng với project, cùng tài khoản và thư mục tạm. Cấu hình nguồn NuGet có đúng package đã ghim. Ví dụ `ref-demo` dùng `UiPath.System.Activities` 23.10.6. Không cần Edge cho ca `Process.xaml`.
 
-### Chạy bằng Studio để chẩn đoán
+### Kiểm tra Studio 2023.10
 
-1. Giải nén toàn bộ ZIP vào thư mục cục bộ. Mở desktop tương tác và bật extension UiPath trong profile Edge dùng để thử.
-2. Chạy `Start-Lab.cmd` rồi giữ cửa sổ đó mở. Ở chế độ chạy tay, script này chỉ phục vụ trang HTML mẫu tại [127.0.0.1:18763](http://127.0.0.1:18763/?mode=normal). Script không điều khiển Edge hay đọc kết quả. Nhấn Ctrl+C khi kết thúc.
-3. Mở `SelectorProbe\project.json` trong Studio. Đợi khôi phục hai gói đúng phiên bản. Chọn **Validate Project**. Nếu cần chẩn đoán extension, dùng UI Explorer kiểm tra Edge có trả về webctrl.
-4. Mở **RunSuite.xaml**, chọn **Run File** để chạy 7 ca chỉ đọc. **Run Project** sẽ chạy riêng SelectorProbe theo mặc định.
-5. Trong Output, tìm dòng `SelectorProbe suite | PASS` hoặc `FAIL`. Dòng này có số ca đạt và đường dẫn JSON tổng hợp. Nếu đạt, mở lại RunSuite, đặt giá trị mặc định của đối số Boolean `in_Exercise` thành `True` và chọn **Run File**. Lượt này chạy 9 ca, có nhập và bấm trên trang mẫu. Đặt lại `False` sau khi thử.
+Trong PowerShell, thay đường dẫn bên dưới bằng thư mục cài thực tế. Các biến `$env:` chỉ có hiệu lực cho phiên hiện tại và tiến trình con. Sau khi đặt biến, **khởi động lại Codex từ cửa sổ này**. Nếu dùng vị trí mặc định, bộ chạy cũng có thể tự tìm Studio.
 
-Mỗi ca có mã riêng. Báo cáo tổng hợp ở `%TEMP%\SelectorProbe-suite-<suiteId>.json`, từng báo cáo con ở `%TEMP%\SelectorProbe-<jobId>.json` trong tài khoản Robot. Khi tích hợp, đọc `out_Passed` của RunSuite hoặc trường `passed` trong JSON. RunSuite có thể trả FAIL ngay cả khi job kết thúc bình thường.
+```powershell
+$studio = 'C:\Program Files\UiPath\Studio'
+foreach ($app in 'UiPath.Studio.exe', 'UiPath.Studio.CommandLine.exe', 'UiRobot.exe') {
+    (Get-Item -LiteralPath (Join-Path $studio $app) -ErrorAction Stop).VersionInfo |
+        Select-Object FileName, ProductVersion
+}
+$env:UIPATH_STUDIO_DIR_2023_10 = $studio
+$env:SELECTORPROBE_STUDIO_DIR = $studio
+node mcp/smoke.mjs --static
+```
 
-| Ca thử | Kỳ vọng |
+Kiểm tra đủ ba tệp và đúng phiên bản. `STATIC_OK` chỉ kiểm tra lab qua PowerShell. Với project 2021 hoặc 2022, đặt `UIPATH_STUDIO_DIR_2021_10` hoặc `UIPATH_STUDIO_DIR_2022_10` trỏ đến bộ cài tương ứng. `SELECTORPROBE_STUDIO_DIR` dành cho lab 2023.10 và là đường dẫn dự phòng của project nghiệp vụ. Nếu chạy qua ứng dụng khác, đặt đường dẫn trong mục `[mcp_servers.uipath_selectorprobe.env]` của TOML cục bộ, theo [hướng dẫn cấu hình](MCP.md).
+
+### Lấy cấu trúc activity từ CLI chính thức
+
+Cần bước này khi muốn agent lấy mẫu cho **activity mới** qua `activity_schema`. Ca thử có sẵn ở bước 5 chạy được với Studio và Robot mà không cần `uip`. Theo [hướng dẫn cài UiPath CLI](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/installing-uipath-cli), dùng Node.js 22+ và cài gói từ nguồn đã duyệt nếu máy chưa có. CLI có thể tải plugin và cần runtime bổ sung khi dùng lần đầu.
+
+```powershell
+npm install -g @uipath/cli
+uip --version
+uip rpa activities get-default-xaml --help
+uip rpa-legacy find-activities --help
+```
+
+Chỉ cần kiểm tra nhánh lệnh phù hợp target. Với bản npm, lấy đúng tệp khởi động từ manifest thay vì trỏ MCP đến lối tắt `uip.cmd`.
+
+```powershell
+$pkg = Join-Path (npm root -g) '@uipath\cli'
+$bin = (Get-Content -LiteralPath (Join-Path $pkg 'package.json') -Raw | ConvertFrom-Json).bin
+$entry = if ($bin -is [string]) { $bin } else { $bin.uip }
+if (-not $entry) { throw 'Không tìm thấy bin.uip trong package.json' }
+$exe = (Resolve-Path -LiteralPath (Join-Path $pkg $entry) -ErrorAction Stop).Path
+if ($exe -notmatch '\.(exe|js|mjs|cjs)$') { throw 'MCP không hỗ trợ kiểu tệp này' }
+$env:UIPATH_UIP_PATH = $exe
+codex
+```
+
+Nếu có bản thực thi chính thức, đặt `UIPATH_UIP_PATH` trực tiếp đến `uip.exe`. Không dùng `uipcli.exe` hoặc `UiPath.Studio.CommandLine.exe` cho biến này. `uipcli.exe` 23.10 chỉ là tùy chọn đóng gói lab qua `SELECTORPROBE_CLI`.
+
+Thử [yêu cầu lấy schema ở mục 2](PROMPTS.md) sau khi khởi động lại. `SCHEMA_PLAN_READY` cho biết lệnh dự kiến. `CLI_SNIPPET_READY` chứng minh đã lấy được mẫu. Agent cần kiểm tra lại trên Studio đích, đặc biệt với 2021–2022. Nếu CLI không trả đủ metadata, ưu tiên mẫu lưu từ Studio cùng project. Chỉ dùng XML thủ công khi đã xác định cả hai cách đều không phù hợp. Xem [quy tắc tạo XAML](AUTHORING.md).
+
+## 5. Chạy một ca thật bằng Robot
+
+Ví dụ này chỉ áp dụng cho **ref-demo 2023.10**. Xem trước [Process.xaml](studio-work/ref-demo/Process.xaml), [dữ liệu thử](examples/ref-order.json) và [quyền tối thiểu](mcp/projects.first-run.json). Đầu vào là `in_Code="OK"` và `in_Attempt=1`. Kỳ vọng độc lập là `out_Status="SUCCESS"`.
+
+Để kiểm tra riêng đường chạy Studio, dùng `node mcp/verify.mjs examples/ref-order.json --build`. Kết quả `TEST_BUILT` kèm `packageHash` cho biết đã phân tích và đóng gói cục bộ. Có thể bỏ qua bước build riêng vì lần chạy bên dưới tự build.
+
+**Chỉ sau khi duyệt ca mẫu**, người vận hành cho phép đích `Process.xaml`. Lệnh sau tạo tệp mới và từ chối ghi đè.
+
+```powershell
+[IO.File]::Copy((Resolve-Path .\mcp\projects.first-run.json).Path, (Join-Path $PWD.Path 'mcp\projects.json'), $false)
+node mcp/verify.mjs examples/ref-order.json --plan
+```
+
+Nếu `mcp/projects.json` đã tồn tại, ghép hoặc sửa riêng mục `ref-demo` trong mảng và giữ các project khác. Với 2021 hoặc 2022, chọn đúng mục từ [projects.versions.json](mcp/projects.versions.json), thu hẹp `robotTargets` còn `["Process.xaml"]` và dùng đúng ca có hậu tố năm. Kiểm tra lại `robotEnabled=true` trong Plan. Việc cấp quyền theo tên file không cô lập mã con hoặc tác động ra hệ thống khác.
+
+**Chọn một cách chạy** để tránh thực hiện hai lần.
+
+- **Qua agent** dùng yêu cầu bên dưới trong phiên Codex có MCP.
+- **Qua terminal** chạy `node mcp/verify.mjs examples/ref-order.json --run`. Lệnh tạo Plan và Build mới rồi gọi Robot một lần.
+
+> $uipath-selectorprobe Tôi đã duyệt ca ref-demo/Process.xaml trong examples/ref-order.json trên máy QA 2023.10. Giữ nguyên mã và cấu hình quyền. Trong cùng phiên MCP, mở workflow, lập Plan, kiểm tra robotEnabled, Build với planHash vừa nhận rồi gọi workflow_run đúng một lần bằng buildJob và packageHash mới. Đối chiếu out_Status với SUCCESS. Báo jobId, buildJob, từng checks[].passed và đường dẫn bằng chứng. Nếu không rõ kết quả, dừng.
+
+Chỉ công nhận ca này khi có **`ACTIVITY_VERIFIED`, `verified=true`, `robotRun=true` và mọi `checks[].passed=true`**. Xem `studio.json`, `robot.json` và `actual.json` tại `%LOCALAPPDATA%\SelectorProbe\mcp-jobs\<buildJob>\`. Dùng `job_status` với `jobId` trong cùng phiên. Không triển khai gói thử có `McpVerify.xaml`. Đặt lại `robotTargets` thành `[]` sau khi thử nếu muốn thu hồi quyền.
+
+## 6. Chuyển sang quy trình của bạn
+
+- **Project nghiệp vụ** — Lưu và đóng project, đưa bản sao sạch vào `studio-work/orders-qa/`. Khai báo bí danh, phiên bản package trực tiếp và quyền chia sẻ trong `mcp/projects.json` theo [mẫu](mcp/projects.example.json). Bắt đầu với `robotTargets: []`. Dùng `node mcp/compat.mjs orders-qa 2023.10` nếu đúng phiên bản. Làm theo [quy trình tạo revision, sửa và thử lại](BUSINESS.md).
+- **REFramework** — Kiểm tra [State Machine](REFramework-UiPath-2023.10.md), [dependency theo phiên bản](REFRAMEWORK-DEPENDENCIES.md) và [activity, namespace, import](ACTIVITIES.md). Thử tạo bản sao workflow bằng `node mcp/verify.mjs examples/ref-template-2021.json --plan`. Xem [các prompt nghiệp vụ](PROMPTS.md) để chạy từng bước.
+- **Selector web** — Trên máy 2023.10 có Edge và extension UiPath, đóng tab lab cũ, để trống cổng `127.0.0.1:18763`. Với quyền chạy thử trên trang mẫu, dùng `node mcp/smoke.mjs --full` một lần. Bộ chạy tự mở lab, nhập và bấm trên dữ liệu giả. Cần cả `FULL_PASS 7/7 + 9/9` và `LAB_OK`. Không chạy đồng thời `Start-Lab.cmd` hay `Verify-Full.cmd`. Tab ngoài lab chỉ cho đọc theo [scope đã duyệt](mcp/scopes.example.json). Xem [cách lấy, chọn và xác minh selector](SELECTORPROBE.md).
+
+## 7. Khi gặp lỗi
+
+| Hiện tượng | Cách xử lý |
 |---|---|
-| normal | Đúng vùng Đơn hàng dù có nút cùng tên ở vùng Tham chiếu |
-| swapped | Vẫn đúng khi đổi vị trí hai vùng |
-| duplicate | AMBIGUOUS, 2 ứng viên, không bấm |
-| missing | NOT_FOUND, 0 ứng viên, không bấm |
-| wrongroot | ROOT_NOT_FOUND, không bấm |
-| slow | Khi bật thao tác, đọc lại kết quả chậm mà không bấm lần hai |
-| iframe | Tìm đúng phần tử bên trong orders-frame |
-| normal với TEST-105 và TEST-404 | Hai ca thêm khi bật thao tác. Kỳ vọng lần lượt là Đang xử lý và Không có bản ghi |
+| Không thấy skill | Mở Codex ngay tại `uipath-workflow/`, kiểm tra thư mục ẩn `.agents/skills`, chọn đúng bản trong repo rồi mở lại phiên |
+| Thiếu MCP hoặc server không khởi động | Kiểm tra tin cậy project, `codex mcp list` và `node mcp/smoke.mjs`. Sau khi đổi đường dẫn repo hoặc Node, tạo lại bản xem trước TOML rồi cập nhật đường dẫn cũ |
+| `PROFILE_MISMATCH`, `PACKAGE_DENIED`, `VERSION_MISMATCH` | Đối chiếu manifest, bản Studio, nguồn package và phiên bản được duyệt. Giữ nguyên target và các pin |
+| `CLI_UNAVAILABLE` hoặc `CLI_FAILED` | Kiểm tra Node, `UIPATH_UIP_PATH`, plugin, runtime và cú pháp `--help`. Xem lại biến môi trường của tiến trình Codex |
+| `ROBOT_NOT_ENABLED` hoặc `windows_required` | Kiểm tra đích được người vận hành cho phép và môi trường chạy Windows. Agent không tự mở quyền |
+| `STALE_FILE` hoặc `STALE_PLAN` | Mở lại nguồn, lấy `baseHash` và lập kế hoạch mới. Giữ cùng phiên MCP |
+| `ASSERTION_FAILED` | So sánh output, kiểu dữ liệu, đối số và logic. Sửa bản sao, giữ kỳ vọng độc lập |
+| `TIMEOUT`, `INCONCLUSIVE`, mất kết nối | Tra `job_status`, UiPath Assistant và bằng chứng tại máy. Xác định kết quả trước khi thử lại, tránh thao tác trùng |
 
-Ca dương chỉ đọc phải trả `VERIFIED` và **Sẵn sàng**. Ca dương có thao tác phải trả `SMOKE_OK`. Ba ca âm đạt yêu cầu khi probe dừng đúng lý do, cả hai bộ đếm bằng 0 và `out_Verified=False`.
-
-## 2. UiPath tự xác minh như thế nào
-
-1. **Find Children** đếm vùng gốc, sau đó đếm INPUT, BUTTON và SPAN trong vùng. Khi có nhiều phần tử cùng tag, workflow trả danh sách ứng viên và dừng.
-2. **Find Element** tìm lại bằng selector tương đối tạo từ những thuộc tính UiPath vừa đọc. **Get Attribute** kiểm tra ID. Trong lab, selector dùng lại phải giữ nguyên khi ID ngẫu nhiên của ô nhập và nút đổi qua ba lượt mở, tải lại và mở lại tab. Ba lượt này có thể dùng chung profile Edge.
-3. **Get Text** xác nhận trạng thái ban đầu ở mỗi lượt. Khi bật thao tác, ở lượt ba **Type Into** nhập mã, rồi **Get Attribute** đọc lại thuộc tính value. Nếu mã nhập sai, workflow dừng trước Click.
-4. **Click** chỉ được phép một lần trên trang lab sau khi kiểm tra URL và ID. **Get Text** đọc kết quả tối đa 20 lần với khoảng đợi 250 ms giữa các lần, cộng thời gian thực thi của activity. Workflow kiểm tra số lần bấm ở Đơn hàng là 1, ở Tham chiếu là 0.
-5. **VerifyResult** so sánh giá trị sau khi loại khoảng trắng đầu và cuối, có phân biệt chữ hoa chữ thường. Mỗi bản ghi `checks` gồm activity, expected, actual, matchCount, identityOk, bộ đếm, passed và reason. Ví dụ, với TEST-104, kết quả cuối phải là `TEST-104 | Đã giao`. Bấm đúng nút nhưng nhận sai nội dung vẫn trượt.
-
-## 3. Gắn vào tab Edge đang mở
-
-Chế độ này chỉ đọc. Không cần mở máy chủ lab nếu dùng trang khác. Chọn tab có phạm vi rõ ràng, tránh nhiều tab cùng tiêu đề. Dùng UI Explorer lấy ngữ cảnh trang và một vùng gốc. Chọn **SelectorProbe.xaml** và đặt đối số trước khi Run File.
-
-Ví dụ dưới đây kiểm tra nội dung nút trên trang lab đang mở. Các chuỗi trong bảng là biểu thức VB. Khi gọi qua Invoke Workflow File, truyền giá trị tương ứng.
-
-| Đối số | Giá trị mẫu |
-|---|---|
-| in_PageSelector | `"<html app='msedge.exe' title='SelectorProbe Lab - Orders' />"` |
-| in_RootSelector | `"<webctrl tag='DIV' id='orders-panel' />"` |
-| in_Tag | `"BUTTON"` |
-| in_Check | `"GetText"` |
-| in_Expected | `"Tra cứu"` |
-| in_Exercise | `False` |
-
-Ba cách kiểm tra được hỗ trợ trong tab đang mở.
-
-- **Identity** mặc định kiểm tra ID của phần tử khi tìm lại. Để trống `in_Expected` và `in_Attribute`. Kết quả chỉ chứng minh nhận dạng trên trang hiện tại.
-- **GetText** dùng nội dung đọc được. Nếu chưa có kỳ vọng, để trống `in_Expected`. Workflow trả `OBSERVED_ONLY` và `out_Verified=False`.
-- **GetAttribute** đặt thêm `in_Attribute` bằng một trong các tên `id`, `name`, `aaname`, `role`, `title` hoặc `tag`. Quy tắc khi thiếu kỳ vọng giống GetText.
-
-Workflow tìm lại hai lần trong cùng trang. Khi có nhiều kết quả, agent có thể phân tích `out_CandidatesJson` hoặc hỏi người dùng. Danh sách có tối đa 20 ứng viên, gồm tag, ID, tên truy cập nếu có và selector gốc. Để thử lại, truyền ID thực đã chọn vào `in_SelectedId`, giữ nguyên trang, vùng và tag. Probe tìm lại từ đầu và yêu cầu đúng một phần tử. Nếu ID đã đổi, có thể nhận `STALE_SELECTION`. Thu lại dữ liệu hoặc thu hẹp vùng, tránh chọn theo vị trí.
-
-Bản này yêu cầu ID đọc được khi gắn tab. ID được chỉ định trực tiếp chỉ nhận chữ, số, dấu gạch dưới, gạch ngang, dấu chấm và dấu hai chấm, tối đa 80 ký tự. Iframe riêng hiện chỉ được cấu hình trên trang mẫu. Không tự nhập hoặc click trên trang tùy ý.
-
-## 4. Đầu ra cho agent
-
-| Đầu ra | Cách xử lý |
-|---|---|
-| out_State, out_Verified | Chỉ dùng selector đã qua kiểm tra phù hợp. VERIFIED_CURRENT_PAGE chỉ áp dụng cho trang đang mở. |
-| out_Actual, out_Expected | Kết quả chính và kỳ vọng. Xem từng bước trong `checks` nếu bị dừng sớm. |
-| out_ResultJson, out_ReportPath | Nội dung báo cáo `selector-probe/v2` và đường dẫn bản lưu. |
-| out_CandidatesJson | Danh sách thay thế chưa được xác minh khi trùng đích. Không tự bấm ứng viên đầu tiên. |
-
-`observations[].nativeSelector` là chuỗi UiPath trả về từ UiElement. `observations[].selector` là selector tương đối thực sự được tìm lại trong BrowserScope. Trường verified của từng quan sát chỉ xác nhận lần tìm đó. Kết luận toàn ca nằm ở `out_Verified`. Các tệp có thể chứa tiêu đề, nội dung, nhãn và URL nhạy cảm. Chỉ dùng dữ liệu thử và lọc thông tin trước khi chuyển cho hệ thống khác.
-
-Nếu gặp WRONG_ORIGIN, kiểm tra thuộc tính url do Edge trả về và đúng địa chỉ loopback. Nếu gặp ROBOT_ERROR, xem `step`, `errorType` và Studio Output. Nếu gặp ASSERTION_FAILED, tìm bản ghi `checks` có `passed=false`. Không lặp lại thao tác ghi khi chưa rõ kết quả lần trước.
-
-## 5. Tài liệu UiPath 2023.10
-
-- [Workflow Analyzer và xác thực trong Studio](https://docs.uipath.com/studio/standalone/2023.10/user-guide/about-workflow-analyzer)
-- [Xuất bản cục bộ bằng Studio CLI](https://docs.uipath.com/studio/standalone/2023.10/user-guide/about-publishing-automation-projects)
-- [UiPath CLI cho Windows và Linux](https://docs.uipath.com/cicd-integrations/standalone/2023.10/user-guide/about-uipath-cli)
-- [Phân tích project](https://docs.uipath.com/cicd-integrations/standalone/2023.10/user-guide/analyzing-a-project) và [đóng gói](https://docs.uipath.com/cicd-integrations/standalone/2023.10/user-guide/packing-projects-into-a-package)
-- [Thực thi NUPKG qua Robot CLI](https://docs.uipath.com/robot/standalone/2023.10/admin-guide/command-line-interface)
+[Biên bản kiểm thử](KIEM_THU.md) phân biệt kiểm tra ngoại tuyến và nghiệm thu Windows. Để gỡ cấu hình, bỏ riêng mục MCP đã thêm hoặc xóa file cấu hình do lệnh tạo nếu không chứa thiết lập khác. Giữ cấu hình máy, dữ liệu QA và báo cáo Robot ngoài Git.

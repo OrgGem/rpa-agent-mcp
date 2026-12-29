@@ -4,7 +4,7 @@
 
 ## 1. Khởi động trên Windows
 
-1. Giải nén nguyên thư mục vào đường dẫn ngắn, ví dụ `C:\RPA\Probe`. Mở PowerShell ở thư mục có `README.md`. Dùng Node.js từ 20.19 trở lên. Server đã đóng gói sẵn. Chưa cần cài npm hoặc đăng nhập Orchestrator.
+1. Làm theo [hướng dẫn clone và bật skill](README.md). Mở PowerShell tại `uipath-workflow/`. Dùng Node.js từ 20.19 trở lên. Server đã đóng gói sẵn. Chưa cần cài npm hoặc đăng nhập Orchestrator.
 2. Cần Studio và Robot cùng dòng với project, nguồn package đã được duyệt và giấy phép phù hợp. Chạy Robot trong phiên desktop mở khóa, cùng tài khoản và TEMP, có Edge và extension UiPath khi thử web. Kiểm tra `manage --help` khi dùng Mass Update. Tài liệu ghi tính năng này dành cho Studio Enterprise.
 3. Kiểm tra giao thức và hợp đồng workflow. Lệnh cuối in cấu hình cho Codex với hai đường dẫn tuyệt đối của máy đang chạy.
 
@@ -13,13 +13,25 @@ node .\mcp\smoke.mjs --static
 node .\mcp\config.mjs --toml
 ```
 
-Ghép khối `[mcp_servers.uipath_selectorprobe]` vào cấu hình của client trên máy đó, tránh tạo trùng mục. Với client dùng JSON, chạy `node .\mcp\config.mjs` rồi ghép mục `uipath_selectorprobe` vào `mcpServers`. Nạp lại cấu hình client. Server giao tiếp qua stdin/stdout, không mở cổng MCP. Đặt thời gian chờ công cụ khoảng 3.900 giây cho lần build đầu. Giữ nguyên phiên MCP khi dùng ID.
+Với Codex, `node mcp/setup-codex.mjs --install` tạo tệp mới `.codex/config.toml` riêng trong thư mục này. Nếu đã có cấu hình, ghép thủ công khối `[mcp_servers.uipath_selectorprobe]` từ lệnh xem trước, tránh tạo trùng mục. Mở Codex từ `uipath-workflow/` sau khi kiểm tra và tin cậy repo. Xem [skill](.agents/skills/uipath-selectorprobe/SKILL.md) và [câu lệnh mẫu](PROMPTS.md). Với client dùng JSON, chạy `node .\mcp\config.mjs` rồi ghép mục `uipath_selectorprobe` vào `mcpServers`. Nạp lại cấu hình client. Server giao tiếp qua stdin/stdout, không mở cổng MCP. Đặt thời gian chờ công cụ khoảng 3.900 giây cho lần build đầu. Giữ nguyên phiên MCP khi dùng ID.
 
 Với project nghiệp vụ, cấu hình UIPATH_STUDIO_DIR_2021_10, UIPATH_STUDIO_DIR_2022_10 hoặc UIPATH_STUDIO_DIR_2023_10 theo [hướng dẫn](AUTHORING.md). Với lab, nếu Studio ở vị trí riêng, đặt biến môi trường `SELECTORPROBE_STUDIO_DIR` trỏ đến thư mục chứa UiPath.Studio.CommandLine.exe. Chỉ với `project_check`, biến tùy chọn `SELECTORPROBE_CLI` trỏ tới uipcli.exe 23.10 để bổ sung bước phân tích và dùng CLI đóng gói. `studio_prepare` luôn sử dụng CLI của Studio. Trên Linux có thể đặt `SELECTORPROBE_PWSH` trỏ tới pwsh để kiểm tra Static.
 
+### Truyền đường dẫn từ Codex sang server
+
+Khối TOML tạo bởi `node mcp/config.mjs --toml` dùng `env_vars` để chuyển tiếp **tên biến** từ môi trường mở Codex. Nếu mở Codex từ PowerShell đã đặt biến, dùng nguyên khối ấy. Nếu client không chạy từ cửa sổ đó, có thể cấu hình đường dẫn cố định trong tệp cục bộ như dưới đây. Chỉ giữ biến thực sự dùng, thay đường dẫn bằng vị trí trên máy và bỏ các tên tương ứng khỏi `env_vars` để mỗi biến có một nguồn.
+
+```toml
+[mcp_servers.uipath_selectorprobe.env]
+UIPATH_STUDIO_DIR_2023_10 = 'C:\Program Files\UiPath\Studio'
+SELECTORPROBE_STUDIO_DIR = 'C:\Program Files\UiPath\Studio'
+```
+
+Với `UIPATH_UIP_PATH`, lấy đúng entry của gói theo [hướng dẫn cài CLI](README.md) rồi dùng một chuỗi TOML tương tự. Biến môi trường đặt trong cấu hình MCP chỉ áp dụng cho server do client khởi chạy. Nếu chạy lệnh `node mcp/verify.mjs` trực tiếp, đặt biến trong PowerShell. Cấu hình JSON chỉ có command và args. Không đưa đường dẫn cá nhân hay thông tin xác thực vào Git.
+
 ### Kiểm tra theo mức
 
-| Lệnh từ thư mục giải nén | Bằng chứng cần thấy |
+| Lệnh từ `uipath-workflow/` | Bằng chứng cần thấy |
 |---|---|
 | `node mcp/smoke.mjs` | MCP_OK, 17 công cụ, profile, 3 workflow và kế hoạch dependency. Cần bản probe nguyên gốc. |
 | `node mcp/smoke.mjs --static` | Thêm STATIC_OK qua PowerShell, chưa build. |
@@ -90,7 +102,7 @@ Thuộc tính cho phép gồm id, name, aaname, role, title và tag. GetText nh�
 
 Đọc [ACTIVITIES.md](ACTIVITIES.md) để chọn activity, kiểu, biến, imports và đối số. Làm việc với **bản sao project tin cậy**. Giữ thư mục gốc của probe nguyên vẹn. Không dùng lệnh Full của probe để nghiệm thu project nghiệp vụ.
 
-1. Lưu và đóng project trong Studio. Đặt một bản sao sạch vào `studio-work/orders-qa/` ngay dưới thư mục giải nén. Trong đó có `project.json`, XAML và tài nguyên liên quan. Không mang theo khóa, tệp mật khẩu, token hoặc cache. Không bật quyền chạy gói chưa được duyệt.
+1. Lưu và đóng project trong Studio. Đặt một bản sao sạch vào `studio-work/orders-qa/` ngay dưới `uipath-workflow/`. Trong đó có `project.json`, XAML và tài nguyên liên quan. Không mang theo khóa, tệp mật khẩu, token hoặc cache. Không bật quyền chạy gói chưa được duyệt.
 2. Sao chép `mcp/projects.example.json` thành `mcp/projects.json`. Mỗi tên trong danh sách ánh xạ đến thư mục cùng tên dưới `studio-work`. Khai báo tất cả package trực tiếp và phiên bản chính xác đã phê duyệt trong approved. Ví dụ đi kèm chỉ ghim hai gói của probe. Khi cần Excel, tra phiên bản tương thích trong Studio trước khi thêm UiPath.Excel.Activities vào cấu hình. Không đoán phiên bản. Tạo phiên MCP mới.
 3. Chạy workflow_inspect rồi studio_prepare Plan. Xem kỹ changes, expected và planHash. Khi thêm hoặc đổi package, chỉ tiếp tục nếu đã được phép dùng phiên bản và điều khoản của package. Mass Update của UiPath ngầm chấp nhận các điều khoản đó. Giữ nguyên danh sách packages khi thực thi.
 
@@ -133,7 +145,7 @@ Trên Windows, thư mục mặc định là `%LOCALAPPDATA%\SelectorProbe\mcp-jo
 
 - `job.json` chứa tóm tắt. `runs/<runId>/verification.json` chứa kết quả kiểm tra probe. Full yêu cầu 2 suite riêng, 16 ca và đối chiếu từng bản ghi trong robot-readonly và robot-exercise.
 - `request.json`, `status.json`, `result.json` thuộc lần gọi activity. Chỉ thành công khi nội dung bằng chứng hợp lệ. `studio.json`, `src/`, log và `feed/` thuộc nhánh chuẩn bị project. Tệp tại máy có thể chứa dữ liệu trang thật, mã nguồn và đường dẫn. Hạn chế quyền đọc, không gửi nguyên tệp cho mô hình. Bản lưu không tự xóa. Dọn các job đã xong khi không còn dùng.
-- BUSY yêu cầu chờ. Sau TIMEOUT, INCONCLUSIVE, mất kết nối hoặc lỗi Robot, xác nhận job thực đã dừng trước khi làm tiếp. Không tự xóa khóa hoặc gọi ConfirmedIdle. Xem [README.md](README.md) về khôi phục thủ công.
+- BUSY yêu cầu chờ. Sau TIMEOUT, INCONCLUSIVE, mất kết nối hoặc lỗi Robot, xác nhận job thực đã dừng trước khi làm tiếp. Không tự xóa khóa hoặc gọi ConfirmedIdle. Xem [hướng dẫn lab](SELECTORPROBE.md) về khôi phục thủ công.
 
 ## Tài liệu UiPath 2023.10
 

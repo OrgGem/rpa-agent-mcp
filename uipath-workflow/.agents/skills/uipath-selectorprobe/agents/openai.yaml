@@ -1,0 +1,4 @@
+interface:
+  display_name: "UiPath Workflow & SelectorProbe"
+  short_description: "Tạo và kiểm thử XAML bằng Studio, MCP và Robot"
+  default_prompt: "Dùng $uipath-selectorprobe để kiểm tra kết nối MCP và lập kế hoạch kiểm thử Process.xaml của ref-demo. Dừng ở Plan."

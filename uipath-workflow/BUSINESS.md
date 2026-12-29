@@ -11,7 +11,7 @@ Với 2021 hoặc 2022, dùng các tệp có hậu tố -2021 hoặc -2022. Cấ
 
 ## 1. Thử trên ví dụ có sẵn
 
-Giải nén nguyên thư mục vào đường dẫn ngắn trên máy của bạn. Dùng Node.js 20.19 trở lên. Chạy ở thư mục chứa README.md. Server đã đóng gói sẵn.
+Làm theo [hướng dẫn clone, bật skill và cấu hình MCP](README.md). Dùng Node.js 20.19 trở lên cho MCP và chạy trong `uipath-workflow/`. Server đã đóng gói sẵn.
 
 ```powershell
 node mcp/config.mjs --toml
@@ -34,7 +34,7 @@ Lệnh đầu in đường dẫn cấu hình trên chính máy hiện tại. Xem
 
 1. Dùng Studio và Robot 2023.10.x đã kích hoạt, nguồn package hợp lệ, cùng tài khoản với MCP, phiên desktop đang mở khóa. Trang ví dụ dùng UiPath.System.Activities 23.10.6. Hai workflow nằm trong `studio-work/ref-demo`. Xem mã và dữ liệu trước khi chạy.
 2. Dùng `node mcp/verify.mjs examples/ref-order.json --build` nếu cần kiểm tra riêng Studio. Lệnh bao gồm Plan, Analyze và đóng gói local.
-3. Mặc định không project nghiệp vụ nào có quyền gọi Robot. Để cho phép chạy ví dụ sau khi duyệt, sao chép `mcp/projects.ref-demo.json` thành `mcp/projects.json` nếu tệp này chưa tồn tại. Nếu đã có cấu hình, chỉ thêm hoặc cập nhật đúng mục ref-demo trong mảng hiện tại. Nội dung mẫu cho phép Main.xaml, Process.xaml và Logic/NormalizeOrder.xaml. Chỉ giữ những tệp cần thử.
+3. Mặc định không project nghiệp vụ nào có quyền gọi Robot. Với ca đầu chỉ cần [quyền Process.xaml](mcp/projects.first-run.json) như trong [README](README.md). Nếu cần cả ba đích sau khi duyệt, sao chép `mcp/projects.ref-demo.json` thành `mcp/projects.json` nếu tệp này chưa tồn tại. Nếu đã có cấu hình, chỉ thêm hoặc cập nhật đúng mục ref-demo trong mảng hiện tại. Nội dung mẫu cho phép Main.xaml, Process.xaml và Logic/NormalizeOrder.xaml. Chỉ giữ những tệp cần thử.
 4. Chạy một trong các lệnh dưới đây theo phạm vi đã phê duyệt. Mỗi lệnh tự tạo bản dựng mới và gọi Robot một lần. Không lặp lại khi chưa xác định kết quả của job trước.
 
 ```powershell

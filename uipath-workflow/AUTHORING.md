@@ -4,7 +4,7 @@
 
 ## 1. Xác định môi trường đích
 
-Mở terminal tại thư mục giải nén, dùng Node.js 20.19 trở lên cho MCP. Chạy các lệnh ngoại tuyến sau.
+Mở terminal tại `uipath-workflow/`, dùng Node.js 20.19 trở lên cho MCP. Xem [hướng dẫn cài đặt](README.md) để dùng Node.js 22 trở lên với CLI `uip` từ npm. Chạy các lệnh ngoại tuyến sau.
 
 ```powershell
 node mcp/smoke.mjs
@@ -56,7 +56,7 @@ Dùng studio_prepare Plan → Analyze khi cần thêm hoặc thay phiên bản �
 Có hai bộ công cụ khác nhau.
 
 - **UiPath.Studio.CommandLine.exe** nằm trong thư mục Studio. Trong tài liệu 2021.10–2023.10 đã đối chiếu, các lệnh manage, analyze và publish phục vụ quản lý dependency, phân tích và xuất bản. Chưa thấy lệnh công khai để chèn tùy ý một activity vào State Machine.
-- **uip** là CLI mới. Windows dùng [activities get-default-xaml](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/uip-rpa-activities-get-default-xaml). Với Windows-Legacy, [find-activities](https://github.com/UiPath/skills/blob/main/skills/uipath-rpa/references/legacy/cli-reference.md) có thể trả XamlSnippet, XmlnsDeclaration và thông tin đối số. Mỗi máy cần có phiên bản CLI và plugin phù hợp. Dịch vụ Helm của CLI mới có thể hoạt động độc lập với Desktop và bỏ qua studio-dir. Vì vậy kết quả phải qua Studio đích.
+- **uip** là CLI mới. Windows dùng [activities get-default-xaml](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/uip-rpa-activities-get-default-xaml). Với Windows-Legacy, [find-activities](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/uip-rpa-legacy-find-activities) có thể trả XamlSnippet, XmlnsDeclaration và thông tin đối số. Mỗi máy cần có phiên bản CLI và plugin phù hợp. Dịch vụ Helm của CLI mới có thể hoạt động độc lập với Desktop và bỏ qua studio-dir. Vì vậy kết quả phải qua Studio đích.
 
 Nếu máy đã cài CLI mới, cấu hình UIPATH_UIP_PATH trỏ đến tệp thực thi uip.exe hoặc tệp khởi động .js, .cjs, .mjs của gói CLI chính thức trên Windows. Không dùng tệp .cmd, chuỗi lệnh shell, uipcli.exe hay UiPath.Studio.CommandLine.exe cho biến này. MCP không cài CLI. CLI mới có thể tự tải plugin và restore từ feed theo cấu hình của máy. Chỉ dùng Fetch trong môi trường kiểm thử đã duyệt. Nếu chưa có CLI, chuyển đến mục 4.
 

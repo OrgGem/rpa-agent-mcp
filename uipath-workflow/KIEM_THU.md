@@ -1,6 +1,15 @@
 # Kiểm thử UiPath Workflow MCP 3.1
 
-## Kết quả bản 3.1
+## Kiểm tra cài đặt từ Git
+
+Có thể chạy riêng bốn bài thử bằng `node --test mcp/test/onboarding.test.mjs` từ `uipath-workflow/`. Các bài thử dùng thư mục tạm và không cấp quyền cho máy đang dùng. Theo [README](README.md) và [các yêu cầu mẫu](PROMPTS.md) để nghiệm thu với agent.
+
+- Trên Linux, bốn bài thử cài đặt đều đạt. Chúng kiểm tra tạo lại cấu hình, giữ tệp có sẵn, từ chối đường dẫn chuyển hướng, quyền của ca đầu và liên kết tài liệu. Bộ kiểm thử của module sau khi bổ sung có 98 ca đạt, 0 lỗi và 1 ca bỏ qua do thiếu PowerShell.
+- Trong bản sao cô lập, Codex phát hiện skill trong repo và đọc cấu hình MCP sau khi project được tin cậy. Lệnh lấy từ cấu hình trả đủ 17 công cụ qua stdio. Chưa thử lượt hội thoại với mô hình trong phiên Codex này.
+- Trên bản clone thử có dấu cách trong đường dẫn, 13 tệp đã ghim khớp, ba project mẫu trả `NO_STATIC_CONFLICT` và 22 tình huống tạo được Plan. Thử `activity_schema` ở Plan và sửa DisplayName của Sequence trên bản sao `ref-demo/Process.xaml` cho kết quả `REVISION_CREATED` rồi `TEST_PLAN_READY`. Hash của bản gốc giữ nguyên. Chưa chạy Fetch bằng CLI thật, Studio hoặc Robot.
+- Các con số trên chỉ áp dụng cho module này. Bộ kiểm thử cầu nối Chrome ở thư mục cha dùng môi trường riêng.
+
+## Kết quả bản 3.1 trước khi bổ sung cài đặt từ Git
 
 - TypeScript biên dịch thành công. Nhóm Node có 94 ca đạt, 0 lỗi và 1 ca bỏ qua do cần PowerShell thật. Kiểm tra giao thức dùng SDK qua stdio. Hai nhóm test CLI sinh mẫu dùng phản hồi mô phỏng. Không dùng kết quả này để khẳng định đã gọi thành công trên máy Windows.
 - Kiểm tra năm cấu hình gồm Windows và Windows-Legacy trên 2021.10, 2022.10 cùng Windows trên 2023.10. Bao gồm điều kiện bản vá 2021.10.6, phát hiện dùng nhầm package, tên assembly, trường activity, duyệt đường dẫn workflow, revision cũ, binding và kỳ vọng độc lập.
