@@ -62,7 +62,7 @@ function Get-ProbeStudioFolders {
 # Business project compatibility comes from the staged manifest, never from the
 # tool found first on PATH. Probe-only calls keep their 2023.10 defaults.
 function Test-BusinessVersion([string]$Version,[hashtable]$Compatibility) {
-    if ($Version -cnotmatch '\A(202[123]\.10)\.(\d{1,9})(?:\.\d+)?\z') { return $false }
+    if ($Version -cnotmatch '\A(202[1234]\.10)\.([0-9]{1,9})(?:\.[0-9]+)?\z') { return $false }
     return ($Matches[1] -ceq $Compatibility.Release -and [int]$Matches[2] -ge $Compatibility.MinPatch)
 }
 
@@ -70,13 +70,15 @@ function Get-BusinessProfile($Meta) {
     if ($Meta.expressionLanguage -cne 'VisualBasic' -or
         $Meta.targetFramework -cnotin @('Legacy','Windows') -or
         $Meta.studioVersion -isnot [string] -or
-        $Meta.studioVersion -cnotmatch '\A(?:20)?(2[123]\.10\.\d{1,9}(?:\.\d+)?)\z') {
+        $Meta.studioVersion -cnotmatch '\A(?:20)?(2[1234]\.10\.[0-9]{1,9}(?:\.[0-9]+)?)\z') {
         throw 'Unsupported project profile'
     }
     $version='20'+$Matches[1]
     $line=$version.Substring(0,7)
-    if ($line -ceq '2023.10' -and $Meta.targetFramework -cne 'Windows') {
-        throw '2023.10 profile requires Windows'
+    # The 2024.10 Windows worker targets .NET 8. Legacy and Portable are
+    # outside this profile, even when Studio can open the source project.
+    if ($line -cin @('2023.10','2024.10') -and $Meta.targetFramework -cne 'Windows') {
+        throw "$line profile requires Windows"
     }
     # 2021.10.6 moved Windows from .NET 5 to .NET 6. Never mix these.
     $min=if ($line -ceq '2021.10' -and $Meta.targetFramework -ceq 'Windows') { 6 } else { 0 }
@@ -86,14 +88,23 @@ function Get-BusinessProfile($Meta) {
     return $compatibility
 }
 
-function Get-ProbeVersion([string] $FileName) {
-    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($FileName)
-    foreach ($value in @($info.ProductVersion, $info.FileVersion)) {
-        if ($value -match '^\s*(?:20)?(\d{2})\.(\d+)\.(\d+)\b') {
+# Studio can report a two-digit year in product metadata and four
+# components in file metadata. Compare normalized release.patch only.
+function ConvertTo-ProbeToolVersion([string]$ProductVersion, [string]$FileVersion) {
+    foreach ($value in @($ProductVersion, $FileVersion)) {
+        if ($value -cmatch '\A\s*(?:20)?([0-9]{2})\.([0-9]+)\.([0-9]{1,9})(?:\.[0-9]+)?(?:\+\S+)?\s*\z') {
             return "20$($Matches[1]).$($Matches[2]).$($Matches[3])"
         }
+        # Do not turn a prerelease product into a stable tool by stripping
+        # its suffix or falling back to its numeric file version.
+        if ($value -cmatch '\A\s*[0-9]{2,4}\.[0-9]+\.[0-9]+') { return 'invalid' }
     }
     return 'unknown'
+}
+
+function Get-ProbeVersion([string] $FileName) {
+    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($FileName)
+    return ConvertTo-ProbeToolVersion $info.ProductVersion $info.FileVersion
 }
 
 function Resolve-ProbeTools {
@@ -108,6 +119,13 @@ function Resolve-ProbeTools {
             throw 'Use an unlocked Windows desktop with the UiPath Edge extension.'
         }
     }
+    Find-ProbeToolchain @PSBoundParameters
+}
+
+# Version matching only. Resolve-ProbeTools is the worker entry point and
+# always enforces the Windows and interactive desktop checks before discovery.
+function Find-ProbeToolchain {
+    param([hashtable]$BusinessProfile)
     $candidate = $null
     $business=$PSBoundParameters.ContainsKey('BusinessProfile')
     if ($business) { $required=$PSBoundParameters['BusinessProfile'] }
@@ -138,9 +156,13 @@ function Resolve-ProbeTools {
     if (-not $candidate) { throw "Studio $($required.Release) with Studio.CommandLine and matching Robot required. Set -StudioDir to the installation directory." }
     if ($CliPath) {
         $tool=Get-Item -LiteralPath $CliPath -ErrorAction Stop
-        if ($tool.PSIsContainer -or $tool.Name -ine 'uipcli.exe') { throw 'Supply tools\uipcli.exe from UiPath.CLI.Windows 23.10.' }
+        if ($tool.PSIsContainer -or $tool.Name -ine 'uipcli.exe') {
+            throw "Supply tools\uipcli.exe from UiPath.CLI.Windows for $($required.Release)."
+        }
         $v=Get-ProbeVersion $tool.FullName
-        if ($v -notmatch '^2023\.10\.') { throw "UiPath.CLI.Windows version is $v. Expected 23.10." }
+        if (-not (Test-BusinessVersion $v $required)) {
+            throw "UiPath.CLI.Windows version is $v. Expected $($required.Release)."
+        }
         $candidate.Cli=$tool.FullName
         $candidate.CliVersion=$v
     }

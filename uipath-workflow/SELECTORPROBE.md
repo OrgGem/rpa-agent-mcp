@@ -1,8 +1,8 @@
-# SelectorProbe 1.2 · Edge và UiPath 2023.10
+# SelectorProbe 1.2 · Edge và UiPath 2023.10 hoặc 2024.10
 
 [Bắt đầu từ bản clone](README.md) · [Gọi lab qua MCP](MCP.md) · [Ví dụ cho agent](PROMPTS.md)
 
-**Để chạy riêng hai bộ kiểm thử trên Windows**, dùng `Verify-Full.cmd` trong `uipath-workflow/`. Nếu đã chọn `node mcp/smoke.mjs --full`, bỏ qua lệnh này vì MCP đã chạy cả hai bộ. Bộ chạy tự kiểm tra project, gọi Studio CLI, tạo gói cục bộ và gọi Robot. UiPath thực hiện tất cả thao tác trên Edge. PowerShell khởi động trang mẫu, điều phối lệnh và đối chiếu báo cáo bằng một bộ quy tắc độc lập.
+**Để chạy riêng hai bộ kiểm thử trên Windows**, với 2023.10 dùng `Verify-Full.cmd` trong `uipath-workflow/`. Với 2024.10 làm theo [hướng dẫn web24](UIPATH-2024.md). Nếu đã chọn `node mcp/smoke.mjs --full`, bỏ qua lệnh này vì MCP đã chạy cả hai bộ. Bộ chạy tự kiểm tra project, gọi Studio CLI, tạo gói cục bộ và gọi Robot. UiPath thực hiện tất cả thao tác trên Edge. PowerShell khởi động trang mẫu, điều phối lệnh và đối chiếu báo cáo bằng một bộ quy tắc độc lập.
 
 **Trạng thái bàn giao** · Đã kiểm tra mã nguồn và các tình huống giả lập. Chưa có kết quả chạy thật trên Windows. Xem [biên bản kiểm thử](KIEM_THU.md) và [hướng dẫn agent](AGENTS.md).
 
@@ -12,11 +12,16 @@
 | `VerifyResult.xaml` | So sánh một kết quả cụ thể với kỳ vọng. Trả `out_Passed` và `out_Reason`. |
 | `RunSuite.xaml` | Gọi SelectorProbe bằng Invoke Workflow File, kiểm tra độc lập từng báo cáo và dừng khi phát hiện kết quả ngoài dự kiến. |
 
-Cấu hình đích là Studio và Robot 2023.10.x trên Windows, bản tham chiếu 2023.10.15, VB, UiPath.UIAutomation.Activities 23.10.17 và UiPath.System.Activities 23.10.6. Project bật Modern Design Experience và dùng các activity Classic để thao tác với Browser và UiElement.
+| Profile | Thư mục | Studio và Robot tham chiếu | UIAutomation | System |
+|---|---|---|---|---|
+| `web23` mặc định | [SelectorProbe](SelectorProbe/project.json) | 2023.10.15 | 23.10.17 | 23.10.6 |
+| `web24` | [SelectorProbe24](SelectorProbe24/project.json) | 2024.10.10 | 24.10.12 | 24.10.7 |
+
+MCP đọc `SELECTORPROBE_PROFILE` một lần khi khởi động. Lệnh PowerShell trực tiếp nhận `-WebProfile web24` ở `Invoke-Verification.ps1`, `Test-Project.ps1` và `Assert-Suite.ps1`. Giữ cùng profile từ lúc build đến khi đọc bằng chứng. Cả hai project Windows VB đều bật Modern Design Experience và dùng các activity Classic để thao tác với Browser và UiElement.
 
 ## 1. Xác minh tự động bằng CLI và Robot
 
-Chuẩn bị Studio và Robot 2023.10.x đã kích hoạt, dịch vụ Robot hoạt động, desktop Windows đang mở khóa, Edge có extension UiPath và nguồn package khôi phục được hai phiên bản đã ghim. Chạy bằng cùng tài khoản và thư mục TEMP với Robot. Đóng các tab lab thử tay để tránh nhầm ngữ cảnh. Không cần Orchestrator. Giữ nguyên cấu trúc thư mục trong bản clone cục bộ.
+Chuẩn bị Studio và Robot cùng dòng với profile đã kích hoạt, dịch vụ Robot hoạt động, desktop Windows đang mở khóa, Edge có extension UiPath và nguồn package khôi phục được hai phiên bản đã ghim. Chạy bằng cùng tài khoản và thư mục TEMP với Robot. Đóng các tab lab thử tay để tránh nhầm ngữ cảnh. Không cần Orchestrator. Giữ nguyên cấu trúc thư mục trong bản clone cục bộ.
 
 **Verify-Full.cmd** chạy hai bộ ca liên tiếp. Bộ 7 ca chỉ đọc phải đạt trước khi bắt đầu bộ 9 ca có thao tác. Test có thể tự bấm 6 lần trên trang đơn hàng giả, mỗi ca dương đúng một lần. Tất cả thao tác ghi giới hạn tại 127.0.0.1. Không dùng công cụ này để chạy project lạ chưa kiểm tra.
 
@@ -35,14 +40,14 @@ powershell.exe -NoProfile -File .\tools\Invoke-Verification.ps1 -Mode Full
 
 **Đường chạy mặc định** dùng `UiPath.Studio.CommandLine.exe analyze` trên bản sao, đọc kết quả JSON rồi gọi `publish --target Custom` vào thư mục cục bộ mới. Không tải gói lên Orchestrator. Kiểm tra ID, phiên bản, nội dung gói và SHA-256. Robot chỉ nhận gói vừa tạo và điểm vào `RunSuite.xaml`.
 
-**Tùy chọn CLI độc lập** dùng `-CliPath` trỏ đến `uipcli.exe` của UiPath.CLI.Windows 23.10 đã cài trên Windows. Khi đó, sau bước Studio Analyze, bộ chạy gọi thêm `package analyze` và tạo gói bằng `package pack` thay cho Studio Publish. Máy cần .NET 6 và .NET Desktop Runtime tương ứng. Cả hai đường chạy đều cần Studio CLI. Repo không kèm bộ cài hoặc giấy phép.
+**Tùy chọn CLI độc lập** dùng `-CliPath` trỏ đến `uipcli.exe` của UiPath.CLI.Windows 23.10 hoặc 24.10 đúng dòng đã cài trên Windows. Khi đó, sau bước Studio Analyze, bộ chạy gọi thêm `package analyze` và tạo gói bằng `package pack` thay cho Studio Publish. Kiểm tra runtime theo bản CLI đã chọn. Cả hai đường chạy đều cần Studio CLI. Repo không kèm bộ cài hoặc giấy phép.
 
 ```powershell
 .\tools\Invoke-Verification.ps1 -Mode Build -StudioDir 'C:\Program Files\UiPath\Studio'
 .\tools\Invoke-Verification.ps1 -Mode Full -CliPath 'C:\Tools\UiPathCLI\tools\uipcli.exe'
 ```
 
-Để kiểm tra riêng lệnh **Validate Project** trong giao diện, mở `SelectorProbe\project.json` bằng Studio, nhấn Shift+F8 rồi lưu kết quả riêng. Trường FULL_PASS chỉ đánh giá đường chạy tự động đã mô tả. UiPath CLI độc lập không thực hiện Validate Project trong Analyze hoặc Pack.
+Để kiểm tra riêng lệnh **Validate Project** trong giao diện, mở `SelectorProbe\project.json` hoặc `SelectorProbe24\project.json` theo profile bằng Studio, nhấn Shift+F8 rồi lưu kết quả riêng. Trường FULL_PASS chỉ đánh giá đường chạy tự động đã mô tả. UiPath CLI độc lập không thực hiện Validate Project trong Analyze hoặc Pack.
 
 ### Đọc kết quả
 
@@ -59,7 +64,7 @@ Chỉ chấp nhận báo cáo được tạo trong đúng lượt. Dữ liệu g
 
 1. Tạo một bản sao riêng của module để thử tay, giữ nguyên các tệp đã ghim trong bản clone. Mở desktop tương tác và bật extension UiPath trong profile Edge dùng để thử.
 2. Chạy `Start-Lab.cmd` rồi giữ cửa sổ đó mở. Ở chế độ chạy tay, script này chỉ phục vụ trang HTML mẫu tại [127.0.0.1:18763](http://127.0.0.1:18763/?mode=normal). Script không điều khiển Edge hay đọc kết quả. Nhấn Ctrl+C khi kết thúc.
-3. Mở `SelectorProbe\project.json` trong Studio. Đợi khôi phục hai gói đúng phiên bản. Chọn **Validate Project**. Nếu cần chẩn đoán extension, dùng UI Explorer kiểm tra Edge có trả về webctrl.
+3. Mở `SelectorProbe\project.json` hoặc `SelectorProbe24\project.json` theo profile trong Studio. Đợi khôi phục hai gói đúng phiên bản. Chọn **Validate Project**. Nếu cần chẩn đoán extension, dùng UI Explorer kiểm tra Edge có trả về webctrl.
 4. Mở **RunSuite.xaml**, chọn **Run File** để chạy 7 ca chỉ đọc. **Run Project** sẽ chạy riêng SelectorProbe theo mặc định.
 5. Trong Output, tìm dòng `SelectorProbe suite | PASS` hoặc `FAIL`. Dòng này có số ca đạt và đường dẫn JSON tổng hợp. Nếu đạt, mở lại RunSuite, đặt giá trị mặc định của đối số Boolean `in_Exercise` thành `True` và chọn **Run File**. Lượt này chạy 9 ca, có nhập và bấm trên trang mẫu. Đặt lại `False` sau khi thử.
 
@@ -124,7 +129,9 @@ Bản này yêu cầu ID đọc được khi gắn tab. ID được chỉ địn
 
 Nếu gặp WRONG_ORIGIN, kiểm tra thuộc tính url do Edge trả về và đúng địa chỉ loopback. Nếu gặp ROBOT_ERROR, xem `step`, `errorType` và Studio Output. Nếu gặp ASSERTION_FAILED, tìm bản ghi `checks` có `passed=false`. Không lặp lại thao tác ghi khi chưa rõ kết quả lần trước.
 
-## 5. Tài liệu UiPath 2023.10
+## 5. Tài liệu UiPath
+
+Các nguồn 2024.10 nằm trong [hướng dẫn 2024](UIPATH-2024.md). Với 2023.10, xem các tài liệu sau.
 
 - [Workflow Analyzer và xác thực trong Studio](https://docs.uipath.com/studio/standalone/2023.10/user-guide/about-workflow-analyzer)
 - [Xuất bản cục bộ bằng Studio CLI](https://docs.uipath.com/studio/standalone/2023.10/user-guide/about-publishing-automation-projects)

@@ -1,3 +1,4 @@
+import { webProfiles, type WebProfile } from './web.js';
 import { replaySuite } from './suite.js';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -24,8 +25,8 @@ export type Check = {
   runId?: string;
 };
 export interface Runner {
-  check(root: string, dir: string, mode: Mode): Promise<Check>;
-  probe(root: string, dir: string, report: string, req: ProbeRequest): Promise<unknown>;
+  check(root: string, dir: string, mode: Mode, web?: WebProfile): Promise<Check>;
+  probe(root: string, dir: string, report: string, req: ProbeRequest, web?: WebProfile): Promise<unknown>;
 }
 const win = process.platform === 'win32';
 const pending = join(tmpdir(), 'SelectorProbe-robot-uncertain.txt');
@@ -33,13 +34,13 @@ const idPattern = /^[0-9a-f]{32}$/;
 const safeStage = (value: unknown) =>
   typeof value === 'string' && /^[a-z-]{1,45}$/.test(value) ? value : 'native';
 
-function hostArgs() {
+function hostArgs(web: WebProfile, build: boolean) {
   const a: string[] = [];
-  for (const [v, n] of [
-    ['SELECTORPROBE_STUDIO_DIR', '-StudioDir'],
-    ['SELECTORPROBE_CLI', '-CliPath'],
-  ]) {
-    const path = process.env[v];
+  const key = 'UIPATH_STUDIO_DIR_' + webProfiles[web].release.replace('.', '_');
+  for (const [path, n] of [
+    [process.env[key] || process.env.SELECTORPROBE_STUDIO_DIR, '-StudioDir'],
+    [build ? process.env.SELECTORPROBE_CLI : undefined, '-CliPath'],
+  ] as const) {
     if (path) {
       requireOk(
         isAbsolute(path) && !path.startsWith('\\\\') && !/["\r\n]/.test(path),
@@ -57,6 +58,7 @@ export function launch(
   args: string[],
   limit: number,
   checkProject = true,
+  web: WebProfile = 'web23',
 ): Promise<number> {
   const ps = win
     ? join(
@@ -67,7 +69,7 @@ export function launch(
         'powershell.exe',
       )
     : process.env.SELECTORPROBE_PWSH || 'pwsh';
-  pinned(root, false, checkProject);
+  pinned(root, false, checkProject, web);
   return new Promise((resolve, reject) => {
     const p = spawn(
       ps,
@@ -104,6 +106,7 @@ export function verifyBuild(
   start: number,
   exit: number,
   cli: boolean,
+  web: WebProfile = 'web23',
 ): Check {
   const ids = readdirSync(runs);
   requireOk(ids.length === 1 && idPattern.test(ids[0]), 'MISSING_VERIFICATION', 'native');
@@ -134,8 +137,10 @@ export function verifyBuild(
       r.project?.Passed === true &&
       r.fullVerified === (mode === 'Full'),
   );
-  pinned(root, false, true);
-  for (const f of sourceFiles) requireOk(digest(join(root, 'SelectorProbe', f)) === r.source?.[f]);
+  pinned(root, false, true, web);
+  requireOk(r.webProfile === web, 'INVALID_EVIDENCE', 'profile');
+  for (const f of sourceFiles)
+    requireOk(digest(join(root, webProfiles[web].folder, f)) === r.source?.[f]);
   const counts = mode === 'Full' ? [7, 9] : mode === 'ReadOnly' ? [7] : [];
   requireOk(Array.isArray(r.suites) && r.suites.length === counts.length);
   const out: Check = {
@@ -146,6 +151,15 @@ export function verifyBuild(
     runId: r.runId,
   };
   if (mode === 'Static') return out;
+  const release = webProfiles[web].release;
+  const matches = (version: unknown) =>
+    typeof version === 'string' && version.startsWith(release + '.') && /^202[34]\.10\.\d+(?:\.\d+)?$/.test(version);
+  requireOk(
+    matches(r.tools?.Studio) &&
+      (matches(r.tools.StudioCli) || (web === 'web23' && r.tools.StudioCli === 'unknown')) &&
+      (!cli || matches(r.tools.CliVersion)) && (!counts.length || matches(r.tools.Robot)),
+    'INVALID_EVIDENCE', 'tool_versions',
+  );
   const exits = ['studio-analyze', ...(cli ? ['uipcli-analyze', 'uipcli-pack'] : ['studio-publish'])];
   if (counts.length) exits.push('robot-readonly');
   if (counts.length > 1) exits.push('robot-exercise');
@@ -185,6 +199,7 @@ export function verifyBuild(
       started,
       Date.parse(r.finishedUtc),
       jobs,
+      web,
     );
     requireOk(replay.activityChecks === e.ActivityChecks && replay.observations === e.Observations);
     evidence.push(replay);
@@ -192,40 +207,42 @@ export function verifyBuild(
   return { ...out, evidence, analysis: cli ? 'STUDIO_AND_CLI' : 'STUDIO', packageHash: r.package.sha256 };
 }
 export class Native implements Runner {
-  async check(root: string, dir: string, mode: Mode): Promise<Check> {
+  async check(root: string, dir: string, mode: Mode, web: WebProfile = 'web23'): Promise<Check> {
     if (!win && mode !== 'Static') throw new Stop('BLOCKED', 'windows_required');
     if ((mode === 'Full' || mode === 'ReadOnly') && existsSync(pending))
       throw new Stop('BLOCKED', 'quarantine');
     const runs = newDir(join(dir, 'runs'));
-    const opts = mode === 'Static' ? [] : hostArgs();
+    const opts = mode === 'Static' ? [] : hostArgs(web, true);
     const start = Date.now();
     const exit = await launch(
       root,
       'Invoke-Verification.ps1',
-      ['-Mode', mode, '-ResultsDir', runs, '-TimeoutSeconds', '600', ...opts],
+      ['-Mode', mode, '-WebProfile', web, '-ResultsDir', runs, '-TimeoutSeconds', '600', ...opts],
       mode === 'Static' ? 60 : 3250,
+      true,
+      web,
     );
     if (!readdirSync(runs).length && exit !== 0) throw new Stop('BLOCKED', 'powershell');
     try {
-      return verifyBuild(root, runs, mode, start, exit, opts.includes('-CliPath'));
+      return verifyBuild(root, runs, mode, start, exit, opts.includes('-CliPath'), web);
     } catch (e) {
       if (e instanceof Stop) throw e;
       throw new Stop('INVALID_EVIDENCE', 'verification');
     }
   }
-  async probe(root: string, dir: string, report: string, req: ProbeRequest): Promise<unknown> {
+  async probe(root: string, dir: string, report: string, req: ProbeRequest, web: WebProfile = 'web23'): Promise<unknown> {
     if (!win) throw new Stop('BLOCKED', 'windows_required');
     if (existsSync(pending)) throw new Stop('BLOCKED', 'quarantine');
     const input = join(dir, 'request.json');
     save(input, req);
-    const opts = process.env.SELECTORPROBE_STUDIO_DIR
-      ? ['-StudioDir', process.env.SELECTORPROBE_STUDIO_DIR]
-      : [];
+    const opts = hostArgs(web, false);
     const exit = await launch(
       root,
       'Invoke-Activity.ps1',
-      ['-RequestPath', input, '-VerificationPath', report, '-TimeoutSeconds', '240', ...opts],
+      ['-RequestPath', input, '-VerificationPath', report, '-WebProfile', web, '-TimeoutSeconds', '240', ...opts],
       330,
+      true,
+      web,
     );
     const file = join(dir, 'status.json');
     if (!existsSync(file)) throw new Stop('INCONCLUSIVE', 'missing_status');
@@ -244,7 +261,7 @@ export class Native implements Runner {
       ];
       throw new Stop(known.includes(s.code) ? s.code : 'NATIVE_FAILED', safeStage(s.stage));
     }
-    pinned(root, false, true);
+    pinned(root, false, true, web);
     try {
       return readJson(join(dir, 'result.json'));
     } catch {

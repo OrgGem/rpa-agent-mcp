@@ -10,7 +10,8 @@ param(
     [Parameter(Mandatory=$true)] [datetime] $StartedUtc,
     [switch] $Exercise,
     [string] $ReportDir = [IO.Path]::GetTempPath(),
-    [string] $ArchiveDir
+    [string] $ArchiveDir,
+    [ValidateSet('web23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -160,7 +161,7 @@ for ($i = 0; $i -lt $total; $i++) {
     $errorType = if ($negative) { 'System.InvalidOperationException' } else { $null }
     $url = "http://127.0.0.1:18763/?mode=$mode"
     Assert-Fields $case @{
-        schema='selector-probe/v2'; jobId=$job; profile='web23'; mode=$mode; state=$state
+        schema='selector-probe/v2'; jobId=$job; profile=$WebProfile.ToLowerInvariant(); mode=$mode; state=$state
         step=$step; errorType=$errorType; passesCompleted=$passes; lastMatchCount=$lastCount
         readOnly=(-not $Exercise); clickAttempted=$clicked; ordersClicks=[int]$clicked; controlClicks=0
         check=$action; selectedId=''; attribute=''; orderCode=$order; expected=$wanted; result=$actual

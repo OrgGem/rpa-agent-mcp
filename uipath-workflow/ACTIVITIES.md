@@ -1,8 +1,10 @@
-# Chọn và nối activity trong UiPath Studio 2023.10
+# Chọn và nối activity trong UiPath Studio 2023.10 và 2024.10
 
 Hướng dẫn cho agent sửa workflow **Windows / Visual Basic**. Ví dụ trích từ [RunSuite.xaml](SelectorProbe/RunSuite.xaml), [SelectorProbe.xaml](SelectorProbe/SelectorProbe.xaml) và [VerifyResult.xaml](SelectorProbe/VerifyResult.xaml) bản 1.2. Các đoạn XML dùng khai báo namespace của tệp gốc. Khi tạo bước mới trong project riêng, để Studio cấp `IdRef` mới.
 
 Trước khi thêm activity hãy xem [cơ chế lấy schema](AUTHORING.md) và [các phiên bản gói](REFRAMEWORK-DEPENDENCIES.md). Những đoạn XAML bên dưới minh họa bản 2023.10. Không sao chép sang bản khác nếu chưa đối chiếu.
+
+Với 2024.10, kiểm tra trực tiếp [Read Range Workbook](studio-work/ref-2024/Framework/InitAllSettings.xaml), [Invoke Workflow File trong State Machine](studio-work/ref-2024/Main.xaml) và [activity trong BrowserScope](SelectorProbe24/SelectorProbe.xaml). Mẫu web24 dùng lại workflow đã có với package 24.10. Luôn xác nhận Designer trước khi dùng trong dự án thật. [Hướng dẫn theo phiên bản](UIPATH-2024.md) nêu rõ giới hạn khi lấy schema từ CLI.
 
 ## 1. Xác định đúng kiểu trước khi sửa
 

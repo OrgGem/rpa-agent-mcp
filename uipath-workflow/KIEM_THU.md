@@ -1,6 +1,42 @@
-# Kiểm thử UiPath Workflow MCP 3.1
+# Kiểm thử UiPath Workflow MCP 3.2
 
-## Kiểm tra cài đặt từ Git
+## Kết quả cho 2024.10
+
+Kiểm tra trên Linux với Node.js và PowerShell 7.4.19. Phần chạy Windows còn chờ nghiệm thu theo [hướng dẫn 2024.10](UIPATH-2024.md).
+
+| Nhóm | Kết quả đã quan sát | Giới hạn |
+|---|---|---|
+| Build TypeScript, kiểm thử module và SDK stdio | 110/110 đạt, gồm quyền chạy riêng `Process.xaml` và kiểm tra profile khi tạo Build | Kiểm tra đầu vào và kết quả ngoại tuyến |
+| Bản clone tách biệt, đường dẫn có dấu cách | Tạo TOML, kiểm tra đủ 17 tệp ghim, nhận 17 công cụ và `STATIC_OK` trên cả `web23` và `web24` | Chưa gọi Studio |
+| Kiểm tra project | Bốn mẫu từ 2021.10 đến 2024.10 đều trả `NO_STATIC_CONFLICT`. Cả 30 ca, gồm 8 ca mới, trả `TEST_PLAN_READY` | `restoreVerified=false`, `robotRun=false`, `verified=false` |
+| Tạo và chỉnh sửa bằng MCP | Đọc `ref-2024/Process.xaml`, Plan cho Log Message, sửa DisplayName trên revision, lập ca thử và so lại hash gốc | Chưa lấy mẫu Fetch từ `uip` thật |
+| Worker Studio, Robot và cầu nối PowerShell | `node --test` báo 173/173 đạt, gồm 169 ca con trong bốn nhóm mô phỏng. Đã thử sai phiên bản, sai package và báo cáo sai profile | Các tiến trình UiPath được mô phỏng |
+| Kiểm tra bằng chứng độc lập | Mỗi lab đạt 62 kiểm tra báo cáo tổng hợp. Bộ kiểm tra metadata nhận đúng phiên bản và chặn CLI prerelease | Chưa mở Edge hoặc chạy activity thật |
+
+Để lặp lại từ `uipath-workflow/` trên máy phát triển đã có Node.js và PowerShell, dùng các lệnh sau. Bước cài dependency chỉ phục vụ build và test mã nguồn. Trên Linux, đặt `SELECTORPROBE_PWSH` trỏ tới tệp thực thi `pwsh` để chạy cả phần Static.
+
+```powershell
+Push-Location .\mcp
+npm ci
+npm test
+$profileBefore = $env:SELECTORPROBE_PROFILE
+try {
+    Remove-Item Env:SELECTORPROBE_PROFILE -ErrorAction SilentlyContinue
+    node --test test/studio.mock.mjs test/business.mock.mjs test/bridge.mock.mjs
+} finally {
+    $env:SELECTORPROBE_PROFILE = $profileBefore
+}
+Pop-Location
+.\tests\Test-Host2024.ps1
+.\tests\Test-Evidence.ps1 -WebProfile web23
+.\tests\Test-Evidence.ps1 -WebProfile web24
+```
+
+Để nghiệm thu thật, lưu riêng kết quả Validate Project, bản ghi `ACTIVITY_VERIFIED` của ca nghiệp vụ, `FULL_PASS` (7/7 và 9/9) và `LAB_OK` cho Edge. Kiểm tra phiên bản cài thực tế và mã job của từng lượt. Bản 3.2 chưa có những kết quả này trên Windows.
+
+Bộ kiểm thử Chrome ở repo cha chạy riêng trên Linux với giới hạn thời gian. Cùng 12 ca lỗi, 1 ca bị hủy và 4 ca bỏ qua như bản trước, chủ yếu liên quan IPC và profile trình duyệt. Các tệp bên ngoài `uipath-workflow/` giữ nguyên.
+
+## Lịch sử 3.1 · Kiểm tra cài đặt từ Git
 
 Có thể chạy riêng bốn bài thử bằng `node --test mcp/test/onboarding.test.mjs` từ `uipath-workflow/`. Các bài thử dùng thư mục tạm và không cấp quyền cho máy đang dùng. Theo [README](README.md) và [các yêu cầu mẫu](PROMPTS.md) để nghiệm thu với agent.
 

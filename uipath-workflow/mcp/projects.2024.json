@@ -1,0 +1,14 @@
+[
+  {
+    "name": "ref-2024",
+    "approved": {
+      "UiPath.System.Activities": "24.10.7",
+      "UiPath.Excel.Activities": "2.24.4"
+    },
+    "shareSource": true,
+    "shareResults": true,
+    "robotTargets": [
+      "Process.xaml"
+    ]
+  }
+]

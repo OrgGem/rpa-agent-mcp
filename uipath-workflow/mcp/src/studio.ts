@@ -1,3 +1,4 @@
+import { webProfiles, type WebProfile } from './web.js';
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
@@ -8,6 +9,7 @@ import {
   references,
   SYSTEM,
   EXCEL,
+  AUTOMATION,
   profileOf,
   profileFor,
   validTool,
@@ -26,12 +28,14 @@ const spec = z.strictObject({
   approved: z.record(packageId, z.string().regex(/^\d+(\.\d+){2,3}$/)),
 });
 export type Registered = z.output<typeof spec> & { dir: string };
-export function projects(root: string) {
+export function projects(root: string, web: WebProfile = 'web23') {
+  const probe = webProfiles[web];
+  const approved = references[probe.release].packages;
   const map = new Map<string, Registered>();
   map.set('probe', {
     name: 'probe',
-    dir: join(root, 'SelectorProbe'),
-    approved: { 'UiPath.System.Activities': '23.10.6', 'UiPath.UIAutomation.Activities': '23.10.17' },
+    dir: join(root, probe.folder),
+    approved: { [SYSTEM]: approved[SYSTEM], [AUTOMATION]: approved[AUTOMATION] },
   });
   const file = join(root, 'mcp', 'projects.json');
   if (existsSync(file)) {
@@ -49,6 +53,7 @@ export function projects(root: string) {
   }
   for (const [name, release] of Object.entries({
     'ref-demo': '2023.10',
+    'ref-2024': '2024.10',
     'ref-2021': '2021.10',
     'ref-2022': '2022.10',
   })) {
@@ -184,8 +189,9 @@ export async function studioPrepare(
   a: StudioArgs,
   job: string,
   signal?: AbortSignal,
+  web: WebProfile = 'web23',
 ) {
-  pinned(root, true, p.name === 'probe');
+  pinned(root, true, p.name === 'probe', web);
   const { plan, files, profile } = studioPlan(p, a);
   const summary = {
     profile,

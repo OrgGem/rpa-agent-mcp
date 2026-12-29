@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { selectedWebProfile } from '../dist/web.js';
 import { Engine } from '../dist/engine.js';
 import { audit } from '../dist/compatibility.js';
 import { projects, studioPlan } from '../dist/studio.js';
@@ -55,6 +56,7 @@ function sample(t, name) {
 const cases = [
   ['ref-2021', '2021.10', 'Legacy', '21.10.6', '2.11.4', '.NETFramework4.6.1', '21.10.0'],
   ['ref-2022', '2022.10', 'Windows', '22.10.8', '2.16.4', 'net5.0-windows7.0', '22.10.2'],
+  ['ref-2024', '2024.10', 'Windows', '24.10.7', '2.24.4', 'net6.0-windows7.0', '24.11.1'],
   ['ref-demo', '2023.10', 'Windows', '23.10.6', null, 'net6.0-windows7.0', '23.10.0'],
 ];
 for (const [project, release, framework, system, excel, tfm, platform] of cases) {
@@ -140,10 +142,17 @@ test('2021 Windows enforces the .NET 6 boundary on source and tools, Legacy can 
   assert.ok(validTool(win, '2021.10.10'));
   for (const v of ['2022.10.18', '2021.4.6', 'unknown', '2021.10.6-rc', null])
     assert.equal(validTool(win, v), false);
-  for (const v of ['20.10.1', '21.4.1', '2022.4.1', '22.10', '2024.10.1', '2022.10.1-preview']) {
+  for (const v of ['20.10.1', '21.4.1', '2022.4.1', '22.10', '2025.10.1', '24.10.1-preview', '2024.4.1', '2022.10.1-preview']) {
     assert.equal(profileOf(manifest(v)), undefined);
   }
   assert.equal(profileOf(manifest('23.10.15', 'Legacy')), undefined);
+  assert.equal(profileOf(manifest('24.10.10', 'Legacy')), undefined);
+  assert.equal(profileOf(manifest('24.10.10', 'Portable')), undefined);
+  const win24 = profileOf(manifest('2024.10.1'));
+  assert.equal(win24.release, '2024.10');
+  assert.ok(validTool(win24, '2024.10.10'));
+  for (const v of ['2023.10.10', '2024.4.0', '2024.10.10-preview', '2025.10.1'])
+    assert.equal(validTool(win24, v), false);
   assert.equal(profileOf(manifest('22.10.18', 'Portable')), undefined);
   assert.equal(profileOf({ ...manifest('21.10.10'), expressionLanguage: 'CSharp' }), undefined);
 });
@@ -190,6 +199,7 @@ for (const [version, framework, system] of [
   ['2022.10.18', 'Legacy', '22.10.8'],
   ['22.10.18.0', 'Windows', '22.10.8'],
   ['23.10.15.0', 'Windows', '23.10.6'],
+  ['24.10.10.0', 'Windows', '24.10.7'],
 ]) {
   test(
     version + ' ' + framework + ' generates, edits and plans one child using the correct CLR references',
@@ -419,4 +429,29 @@ test('unknown package metadata and unapproved packages remain visibly distinct',
   assert.ok(approved.warnings.includes('RESTORE_REQUIRED_FOR_UNKNOWN_METADATA'));
   assert.deepEqual(approved.missingMetadata, ['Example.Organization.Activities']);
   assert.equal(approved.restoreVerified, false);
+});
+
+test('web lab profile rejects unknown values instead of selecting the wrong baseline', () => {
+  for (const profile of ['web23', 'web24']) assert.equal(selectedWebProfile(profile), profile);
+  for (const profile of ['', 'web24 ', 'WEB24', '2024.10', 'web25', '../web23'])
+    assert.throws(() => selectedWebProfile(profile), /SELECTORPROBE_PROFILE/);
+});
+
+test('2024 NuGet metadata distinguishes 24.10.1 community pins and the 24.10.10 installer', () => {
+  const win = profileOf(manifest('24.10.10.0'));
+  const pins = { [SYSTEM]: '[24.10.7]', [EXCEL]: '[2.24.4]', [AUTOMATION]: '[24.10.12]',
+    [TEST]: '[24.10.4]', [MAIL]: '[1.24.2]' };
+  const base = dependencyCheck(win, pins);
+  assert.deepEqual(base.unknown, []);
+  assert.deepEqual(base.conflicts, []);
+  assert.equal(base.groups.length, 5);
+  assert.equal(base.groups.find(g => g.id === AUTOMATION).requires[AUTOMATION + '.Runtime'], '[24.10.12]');
+  const conflict = dependencyCheck(win, { ...pins, [AUTOMATION + '.Runtime']: '[24.10.3]' });
+  assert.ok(conflict.conflicts.includes('DIRECT_PIN_CONFLICT:' + AUTOMATION + '>' + AUTOMATION + '.Runtime'));
+  const earlier = dependencyCheck(profileOf(manifest('24.10.1.0')), {
+    [SYSTEM]: '[24.10.4]', [EXCEL]: '[2.23.5]', [AUTOMATION]: '[24.10.3]', [TEST]: '[24.10.1]',
+  });
+  assert.deepEqual(earlier.unknown, []);
+  assert.deepEqual(earlier.conflicts, []);
+  assert.ok(dependencyCheck(profileOf(manifest('23.10.15')), pins).conflicts.includes('FUTURE_ACTIVITY_LINE:' + SYSTEM));
 });

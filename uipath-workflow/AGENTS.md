@@ -1,8 +1,13 @@
-# UiPath Workflow MCP 3.1 · Instructions for a local coding agent
+# UiPath Workflow MCP 3.2 · Instructions for a local coding agent
 
 When launched inside `uipath-workflow/`, use the [repository skill](.agents/skills/uipath-selectorprobe/SKILL.md) and [onboarding guide](README.md). The skill is `$uipath-selectorprobe` and the local MCP server is `uipath_selectorprobe`. Check `project_inspect` through that server. Report a missing client connection separately from a successful command-line fallback. Do not run the parent Chrome bridge setup for this module. See [example requests](PROMPTS.md).
 
-Use the bundled stdio server for VB Process projects on UiPath 2021.10 and 2022.10 (Legacy and Windows, Windows 2021 requires patch 6+) or 2023.10 (Windows). Read AUTHORING.md, REFRAMEWORK-DEPENDENCIES.md and BUSINESS.md for authoring and verification. Use only authorized test data and systems.
+Use the bundled stdio server for VB Process projects on UiPath 2021.10 and 2022.10 (Legacy and Windows, Windows 2021 requires patch 6+) or 2023.10 and 2024.10 (Windows). Read AUTHORING.md, REFRAMEWORK-DEPENDENCIES.md and BUSINESS.md for authoring and verification. Use only authorized test data and systems.
+
+## Select the version
+
+- Business projects use their own `project.json` and named alias. The built-in aliases are `ref-2021`, `ref-2022`, `ref-demo` (2023.10) and `ref-2024`. Their Robot targets start empty. For [2024.10 Windows/VB](UIPATH-2024.md), use `project_compatibility {"project":"ref-2024","release":"2024.10"}` and [ref-order-2024.json](examples/ref-order-2024.json) for the sample. Keep real projects on their own alias. Use `UIPATH_STUDIO_DIR_2024_10` for the matching Studio and Robot installation.
+- The `probe` alias follows the MCP process setting `SELECTORPROBE_PROFILE`. Check `project_inspect.required.profile` before web actions. The default `web23` uses `SelectorProbe/` on 2023.10. Set `web24` before starting the server for `SelectorProbe24/` on 2024.10. Changing the lab requires a fresh session and new IDs. A business alias is independent of this setting.
 
 ## Business workflows and REFramework
 
@@ -23,10 +28,10 @@ Use the bundled stdio server for VB Process projects on UiPath 2021.10 and 2022.
 
 ## Verify this project
 
-- Read [the web lab guide](SELECTORPROBE.md). Work at this directory. Keep `SelectorProbe`, `tools` and `lab` together. Pin UIAutomation 23.10.17 and System 23.10.6, Windows/VB. Preserve the original project. Use a fresh staging copy for packaging.
-- On Windows, for a requested full test run `powershell.exe -NoProfile -File .\tools\Invoke-Verification.ps1 -Mode Full`. This runs a local fixture only. Use `-Mode ReadOnly` for no form actions. Use `-Mode Build` for analysis and local packaging only. Pass `-StudioDir` for a custom installation. `-CliPath` selects a separate 23.10 uipcli.exe packager. Never publish to Orchestrator or change execution policy for these checks.
-- For native checks on Linux, run only `pwsh -NoProfile -File ./tools/Invoke-Verification.ps1 -Mode Static` and `pwsh -NoProfile -File ./tests/Test-Evidence.ps1` if available. Treat the Robot check as pending. Never invent a successful Robot report or replace native automation with an external browser driver.
-- Follow the path printed by this run. Inspect `verification.json`, its source hash map, native exits, package hash and the two verified suite records. Require exit 0, Full, FULL_PASS, fullVerified true, and distinct matching 7/7 and 9/9 suites for acceptance. Distinguish reported results from results independently inspected. Report the failure stage and first actionable detail. Never retry an uncertain job until its status is known.
+- Read [the web lab guide](SELECTORPROBE.md). Work at this directory. Keep both probe folders, `tools` and `lab` together. Preserve the Windows/VB pins for UIAutomation and System (web23 uses 23.10.17 and 23.10.6, web24 uses 24.10.12 and 24.10.7). Preserve the original project. Use a fresh staging copy for packaging.
+- For a requested full test on Windows 2024.10, run `powershell.exe -NoProfile -File .\tools\Invoke-Verification.ps1 -Mode Full -WebProfile web24`. For 2023.10 pass `-WebProfile web23`. Direct scripts default to web23 independently of the MCP setting. This runs a local fixture only. Use `-Mode ReadOnly` for no form actions. Use `-Mode Build` for analysis and local packaging only. Pass `-StudioDir` for a custom installation. `-CliPath` selects a separate uipcli.exe packager matching the selected 23.10 or 24.10 line. Never publish to Orchestrator or change execution policy for these checks.
+- On Linux with PowerShell, use `pwsh -NoProfile -File ./tools/Invoke-Verification.ps1 -Mode Static -WebProfile web24` and `pwsh -NoProfile -File ./tests/Test-Evidence.ps1 -WebProfile web24`. Substitute `web23` for 2023.10. Treat the Robot check as pending. Never invent a successful Robot report or replace native automation with an external browser driver.
+- Follow the path printed by this run. Inspect `verification.json`, its webProfile, source hash map, tool versions, native exits, package hash and the two verified suite records. Require exit 0, Full, FULL_PASS, fullVerified true, and distinct matching 7/7 and 9/9 suites for acceptance. Distinguish reported results from results independently inspected. Report the failure stage and first actionable detail. Never retry an uncertain job until its status is known.
 
 ## Select and verify
 

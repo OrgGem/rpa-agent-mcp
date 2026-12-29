@@ -10,11 +10,15 @@ param(
     [Parameter(Mandatory=$true)][string]$RequestPath,
     [Parameter(Mandatory=$true)][string]$VerificationPath,
     [string]$StudioDir,
-    [int]$TimeoutSeconds=180
+    [int]$TimeoutSeconds=180,
+    [ValidateSet('web23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 $base=Split-Path -Parent $PSScriptRoot
+$WebProfile=$WebProfile.ToLowerInvariant()
+$folder=if ($WebProfile -ceq 'web24') { 'SelectorProbe24' } else { 'SelectorProbe' }
+$projectDir=Join-Path $base $folder
 $work=[IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($RequestPath))
 $stageDir=$work
 $Mode='Full'; $CliPath=''
@@ -102,7 +106,7 @@ function ConvertTo-RobotInput($Job) {
 
 function Confirm-Source($Build) {
     foreach ($name in @('project.json','SelectorProbe.xaml','VerifyResult.xaml','RunSuite.xaml')) {
-        $file=Join-Path (Join-Path $base 'SelectorProbe') $name
+        $file=Join-Path $projectDir $name
         if ($Build.source.$name -isnot [string] -or
             (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -cne $Build.source.$name) { throw 'Source changed' }
     }
@@ -111,13 +115,20 @@ function Confirm-Source($Build) {
 function Confirm-Build($Build) {
     $run=[IO.Path]::GetDirectoryName($VerificationPath)
     $verdicts=@{Build='BUILD_OK';ReadOnly='READ_ONLY_OK';Full='FULL_PASS'}
-    if ($Build.schema -cne 'selector-verification/v1' -or $Build.runId -cnotmatch '\A[a-f0-9]{32}\z' -or
+    if ($Build.webProfile -cne $WebProfile -or $Build.schema -cne 'selector-verification/v1' -or $Build.runId -cnotmatch '\A[a-f0-9]{32}\z' -or
         [IO.Path]::GetFileName($run) -cne $Build.runId -or $Build.stage -cne 'done' -or
         $Build.mode -cnotin $verdicts.Keys -or $Build.verdict -cne $verdicts[$Build.mode] -or
         $Build.studioAnalysis -cne 'PASS' -or $Build.exits.'studio-analyze' -ne 0 -or
         $Build.cliAnalysis -cnotin @('PASS','NOT_REQUESTED') -or
         ($Build.cliAnalysis -ceq 'PASS' -and ($Build.exits.'uipcli-analyze' -ne 0 -or $Build.exits.'uipcli-pack' -ne 0)) -or
         ($Build.cliAnalysis -ceq 'NOT_REQUESTED' -and $Build.exits.'studio-publish' -ne 0)) { throw 'Unverified build' }
+    $legacyCli=($WebProfile -ceq 'web23' -and $Build.tools.StudioCli -ceq 'unknown')
+    if (-not (Test-BusinessVersion $Build.tools.Studio $required) -or
+        (-not $legacyCli -and -not (Test-BusinessVersion $Build.tools.StudioCli $required)) -or
+        ($Build.cliAnalysis -ceq 'PASS' -and -not (Test-BusinessVersion $Build.tools.CliVersion $required)) -or
+        ($Build.mode -cne 'Build' -and -not (Test-BusinessVersion $Build.tools.Robot $required))) {
+        throw 'Wrong build tool release'
+    }
     $pkg=$Build.package
     if ($pkg.version -cnotmatch '\A[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\z' -or $pkg.sha256 -cnotmatch '\A[A-F0-9]{64}\z') {
         throw 'Invalid package record'
@@ -139,7 +150,7 @@ function Confirm-Report($Report,$Job,[datetime]$Start,[datetime]$End) {
     if ($stamp -isnot [datetime] -or $stamp.Kind -ne [DateTimeKind]::Utc -or $stamp -lt $Start -or $stamp -gt $End) {
         throw 'Out of window'
     }
-    $expected=@{schema='selector-probe/v2';profile='web23';jobId=$Job.in_RunId;attribute=$Job.in_Attribute
+    $expected=@{schema='selector-probe/v2';profile=$WebProfile;jobId=$Job.in_RunId;attribute=$Job.in_Attribute
         selectedId=$Job.in_SelectedId;verifiedField='selector';orderCode=''}
     if ($Job.in_PageSelector) {
         $expected.mode='attach'
@@ -189,7 +200,15 @@ try {
     Confirm-Request $job
     $json=ConvertTo-RobotInput $job
     $stage='environment'; $status='BLOCKED'; $code=2
-    $tools=Resolve-ProbeTools
+    if ($WebProfile -ceq 'web24') {
+        $meta=Get-Content -LiteralPath (Join-Path $projectDir 'project.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+        $required=Get-BusinessProfile $meta
+        if ($required.Release -cne '2024.10') { throw 'Wrong project release' }
+        $tools=Resolve-ProbeTools -BusinessProfile $required
+    } else {
+        $required=@{Release='2023.10'; MinPatch=0}
+        $tools=Resolve-ProbeTools
+    }
     $guard=Join-Path ([IO.Path]::GetTempPath()) 'SelectorProbe-verification.lock'
     $stage='lock'; $status='BUSY'; $code=4
     $lock=[IO.File]::Open($guard,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::Write,[IO.FileShare]::None)

@@ -10,14 +10,16 @@ import { makeRequest, makeReport } from './samples.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url)).replace(/[\/\\]$/, '');
 const iso = () => new Date().toISOString();
 
-function fixture(t) {
+function fixture(t, web = 'web23') {
+  const is24 = web === 'web24';
+  const version = is24 ? '2024.10.10' : '2023.10.15';
   const start = Date.now(),
     runs = mkdtempSync(join(tmpdir(), 'suite archive '));
   t.after(() => rmSync(runs, { recursive: true, force: true }));
   const runId = fresh(),
     base = newDir(join(runs, runId)),
     file = join(base, 'verification.json');
-  const source = Object.fromEntries(sourceFiles.map((f) => [f, digest(join(root, 'SelectorProbe', f))]));
+  const source = Object.fromEntries(sourceFiles.map((f) => [f, digest(join(root, is24 ? 'SelectorProbe24' : 'SelectorProbe', f))]));
   const pkg = join(newDir(join(base, 'feed')), 'SelectorProbe.1.2.123.432.nupkg');
   writeFileSync(pkg, 'synthetic package, inert');
   const r = {
@@ -26,6 +28,8 @@ function fixture(t) {
     runId,
     source,
     mode: 'Full',
+    webProfile: web,
+    tools: { Studio: version, StudioCli: version, Robot: version },
     stage: 'done',
     project: { Passed: true },
     verdict: 'FULL_PASS',
@@ -60,6 +64,7 @@ function fixture(t) {
       const code = i === 7 ? 'TEST-105' : i === 8 ? 'TEST-404' : 'TEST-104';
       const req = makeRequest({ in_Mode: mode, in_OrderCode: code, in_Exercise: exercise });
       const sample = JSON.parse(JSON.stringify(makeReport(req)).replaceAll('-test-', '-test' + i + '-'));
+      sample.profile = web;
       const { jobId, state, verified, result } = sample;
       const path = join(dir, 'SelectorProbe-' + jobId + '.json');
       save(path, sample);
@@ -107,7 +112,7 @@ function fixture(t) {
   }
   r.finishedUtc = iso();
   save(file, r);
-  return { check: () => verifyBuild(root, runs, 'Full', start, 0, false), r, file, paths, pkg };
+  return { check: () => verifyBuild(root, runs, 'Full', start, 0, false, web), r, file, paths, pkg };
 }
 test('Full checks both suites, every activity and archived selector, rejects wrong click under passing summary', (t) => {
   const { check, paths } = fixture(t);
@@ -140,4 +145,18 @@ test('missing per-case evidence, duplicate suite, bad CLI exit and package repla
   save(file, r);
   rmSync(paths[6]);
   assert.throws(check, (e) => e.stage === 'readonly_case_7');
+});
+
+test('web24 rejects a web23 build, mixed native toolchains and cross-profile case receipts', (t) => {
+  const { check, r, file, paths } = fixture(t, 'web24');
+  assert.deepEqual(check().suites, [7, 9]);
+  save(file, { ...r, webProfile: 'web23' });
+  assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'profile' });
+  for (const key of ['Studio', 'StudioCli', 'Robot']) {
+    save(file, { ...r, tools: { ...r.tools, [key]: '2023.10.15' } });
+    assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'tool_versions' });
+  }
+  save(file, r);
+  save(paths[0], { ...readJson(paths[0]), profile: 'web23' });
+  assert.throws(check, { code: 'INVALID_EVIDENCE', stage: 'readonly_case_1' });
 });

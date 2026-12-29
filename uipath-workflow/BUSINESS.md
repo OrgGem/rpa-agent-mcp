@@ -1,11 +1,13 @@
 # Sinh, sửa và kiểm thử XAML trên project nghiệp vụ
 
-MCP 3.1 làm việc trên bản sao project VB đã đăng ký. Đọc [cách chọn CLI và phiên bản](AUTHORING.md) và [ma trận REFramework](REFRAMEWORK-DEPENDENCIES.md) trước khi thao tác. Hai lệnh dưới đây tạo ca từ workflow đọc Excel trên 2021 và 2022, không thay đổi mã gốc.
+MCP 3.2 làm việc trên bản sao project VB đã đăng ký. Đọc [cách chọn CLI và phiên bản](AUTHORING.md) và [ma trận REFramework](REFRAMEWORK-DEPENDENCIES.md) trước khi thao tác. Hai lệnh dưới đây tạo ca từ workflow đọc Excel trên 2021 và 2022, không thay đổi mã gốc.
 
 ```powershell
 node mcp/verify.mjs examples/ref-template-2021.json --plan
 node mcp/verify.mjs examples/ref-template-2022.json --plan
 ```
+
+Với 2024.10 Windows VB, dùng [ref-2024](studio-work/ref-2024/README.vi.md), các tệp có hậu tố `-2024` và [chính sách mẫu](mcp/projects.2024.json). [Hướng dẫn 2024.10](UIPATH-2024.md) mô tả cách kiểm tra Studio, Robot và lab Edge. `workflow_verify` chọn phiên bản theo manifest kể cả khi lab vẫn là web23.
 
 Với 2021 hoặc 2022, dùng các tệp có hậu tố -2021 hoặc -2022. Cấu hình tùy chọn trong mcp/projects.versions.json. Chỉ ghép đúng mục đã duyệt vào mcp/projects.json và giữ lại những robotTargets cần chạy. Mặc định không cấp quyền Robot. Với bài kiểm tra ban đầu, ưu tiên ref-config và ref-batch. Tệp sao chép Tests/CheckSettings.xaml từ ref-template chỉ được lập ca mặc định. Bảng và lệnh không có hậu tố phía dưới minh họa riêng mẫu 2023.10.
 

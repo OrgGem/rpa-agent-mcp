@@ -6,6 +6,7 @@ studio-work/*
 !studio-work/ref-demo/
 !studio-work/ref-2021/
 !studio-work/ref-2022/
+!studio-work/ref-2024/
 *.nupkg
 .local/
 # Codex project settings contain absolute paths specific to this checkout.

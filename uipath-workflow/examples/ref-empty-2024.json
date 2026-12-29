@@ -1,0 +1,10 @@
+{
+  "project": "ref-2024",
+  "file": "Main.xaml",
+  "inputs": {
+    "in_Codes": "EMPTY"
+  },
+  "expected": {
+    "out_Summary": "success=0|business=0|system=0|retries=0|cleanup=True"
+  }
+}

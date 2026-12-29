@@ -75,8 +75,8 @@ const fields = z.record(
 );
 export const tools = {
   project_compatibility: tool(
-    'Check registered 2021.10, 2022.10 or 2023.10 business XAML across Framework, Tests and other files. Compare actual activity use with package pins, operator policy and NuGet metadata. Static only. Optional release checks intent without converting a project.',
-    z.strictObject({ ...source, release: z.enum(['2021.10', '2022.10', '2023.10']).optional() }),
+    'Check registered 2021.10, 2022.10, 2023.10 or 2024.10 business XAML across Framework, Tests and other files. Compare actual activity use with package pins, operator policy and NuGet metadata. Static only. Optional release checks intent without converting a project.',
+    z.strictObject({ ...source, release: z.enum(['2021.10', '2022.10', '2023.10', '2024.10']).optional() }),
     true,
   ),
   activity_schema: tool(
@@ -180,7 +180,7 @@ export const tools = {
     }),
   ),
   project_inspect: tool(
-    'Check web23 profile, trusted files, scoped Edge targets, repair eligibility and active copy. No Robot run.',
+    'Check the selected web23 or web24 profile, trusted files, scoped Edge targets, repair eligibility and active copy. No Robot run.',
     empty,
     true,
   ),

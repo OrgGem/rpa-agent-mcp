@@ -1,3 +1,4 @@
+import type { WebProfile } from './web.js';
 import { join } from 'node:path';
 import { Stop, plain, readJson, requireOk } from './files.js';
 import { validateEvidence } from './evidence.js';
@@ -26,6 +27,7 @@ export function replaySuite(
   start: number,
   end: number,
   jobs: Set<string>,
+  web: WebProfile = 'web23',
 ) {
   let index = -1;
   try {
@@ -78,6 +80,7 @@ export function replaySuite(
           in_Expected: '',
         },
         after,
+        web,
       );
       requireOk(
         replay.state === wanted &&

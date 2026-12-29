@@ -21,6 +21,7 @@ export const references = {
   '2021.10': reference('2021.10.10', '21.10.6', '21.10.8', '2.11.4', '1.12.3', '1.4.6'),
   '2022.10': reference('2022.10.18', '22.10.8', '22.10.11', '2.16.4', '1.20.3', '22.10.4'),
   '2023.10': reference('2023.10.15', '23.10.6', '23.10.17', '2.22.4', '1.21.1', '23.10.1'),
+  '2024.10': reference('2024.10.10', '24.10.7', '24.10.12', '2.24.4', '1.24.2', '24.10.4'),
 };
 export type Release = keyof typeof references;
 export type Profile = {
@@ -31,11 +32,11 @@ export type Profile = {
 };
 export function profileOf(meta: any): Profile | undefined {
   if (typeof meta?.studioVersion !== 'string' || meta.expressionLanguage !== 'VisualBasic') return;
-  const m = /^(?:20)?(2[123]\.10)\.(\d{1,9})(?:\.\d+)?$/.exec(meta.studioVersion);
+  const m = /^(?:20)?(2[1234]\.10)\.(\d{1,9})(?:\.\d+)?$/.exec(meta.studioVersion);
   if (!m) return;
   const release = ('20' + m[1]) as Release,
     targetFramework = meta.targetFramework;
-  if (targetFramework !== 'Windows' && (targetFramework !== 'Legacy' || release === '2023.10')) return;
+  if (targetFramework !== 'Windows' && (targetFramework !== 'Legacy' || !['2021.10', '2022.10'].includes(release))) return;
   const minPatch = release === '2021.10' && targetFramework === 'Windows' ? 6 : 0;
   if (+m[2] < minPatch) return;
   return { release, targetFramework, studioVersion: meta.studioVersion, minPatch };
@@ -46,7 +47,7 @@ export function profileFor(meta: any) {
   return profile;
 }
 export function validTool(profile: Profile, version: unknown) {
-  const m = typeof version === 'string' && /^(202[123]\.10)\.(\d{1,9})(?:\.\d+)?$/.exec(version);
+  const m = typeof version === 'string' && /^(202[1234]\.10)\.(\d{1,9})(?:\.\d+)?$/.exec(version);
   return !!m && m[1] === profile.release && +m[2] >= profile.minPatch;
 }
 export function studioDir(profile: Profile) {

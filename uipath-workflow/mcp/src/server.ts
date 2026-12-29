@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selectedWebProfile } from './web.js';
 import { Engine } from './engine.js';
 import { listing } from './tools.js';
 import { Stop } from './files.js';
@@ -38,9 +39,9 @@ const values = new Set([
   'INVALIDATED',
 ]);
 async function main() {
-  const engine = new Engine(root);
+  const engine = new Engine(root, undefined, undefined, selectedWebProfile());
   const server = new Server(
-    { name: 'uipath-selectorprobe', version: '3.1.0' },
+    { name: 'uipath-selectorprobe', version: '3.2.0' },
     {
       capabilities: { tools: {} },
       instructions:

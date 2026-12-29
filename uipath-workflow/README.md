@@ -1,4 +1,4 @@
-# UiPath Workflow MCP 3.1
+# UiPath Workflow MCP 3.2
 
 Dùng Codex để đọc, sửa và kiểm thử workflow UiPath trên **bản sao** của project. Ví dụ đầu tiên dùng `ref-demo/Process.xaml` với dữ liệu giả. Bạn có thể kiểm tra kết nối và lập kế hoạch trên máy chỉ có Node.js. Để chạy activity thật, mở Codex trực tiếp trên máy Windows có Studio và Robot đúng phiên bản.
 
@@ -8,7 +8,9 @@ Dùng Codex để đọc, sửa và kiểm thử workflow UiPath trên **bản s
 | [MCP `uipath_selectorprobe`](MCP.md) | Cung cấp 17 công cụ qua stdio để kiểm tra project, tạo revision, build và chạy thử |
 | [CLI UiPath](AUTHORING.md) | `uip` lấy cấu trúc activity khi có hỗ trợ. Studio CLI quản lý dependency, phân tích và đóng gói cục bộ |
 | [UiPath Robot](BUSINESS.md) | Chạy gói kiểm thử một lần. MCP đối chiếu kết quả với kỳ vọng đã đặt trước |
-| [SelectorProbe](SELECTORPROBE.md) | Dùng activity UiPath lấy và kiểm tra selector Edge trên 2023.10 |
+| [SelectorProbe](SELECTORPROBE.md) | Dùng activity UiPath lấy và kiểm tra selector Edge trên 2023.10 hoặc 2024.10 |
+
+**Dùng Studio 2024.10** — Nếu đã có nhánh này, kiểm tra `git status` rồi cập nhật bằng `git pull --ff-only` khi bản làm việc sạch. Xem [hướng dẫn 2024.10](UIPATH-2024.md) để chọn đúng project nghiệp vụ và phiên bản lab. Khi clone mới, làm bước 1 trước.
 
 ## 1. Clone đúng nhánh
 
@@ -41,8 +43,9 @@ node mcp/verify.mjs examples/ref-order.json --plan
 | [2021.10 Legacy](studio-work/ref-2021/README.vi.md) | `node mcp/compat.mjs ref-2021 2021.10` | `node mcp/verify.mjs examples/ref-order-2021.json --plan` |
 | [2022.10 Windows](studio-work/ref-2022/README.vi.md) | `node mcp/compat.mjs ref-2022 2022.10` | `node mcp/verify.mjs examples/ref-order-2022.json --plan` |
 | [2023.10 Windows](studio-work/ref-demo/README.vi.md) | `node mcp/compat.mjs ref-demo 2023.10` | `node mcp/verify.mjs examples/ref-order.json --plan` |
+| [2024.10 Windows](studio-work/ref-2024/README.vi.md) | `node mcp/compat.mjs ref-2024 2024.10` | `node mcp/verify.mjs examples/ref-order-2024.json --plan` |
 
-MCP nhận project Process VisualBasic 2021.10 và 2022.10 dạng Windows-Legacy hoặc Windows, riêng Windows 2021.10 cần từ bản vá 6. Dòng 2023.10 dùng Windows. Ba mẫu tự đăng ký với danh sách đích Robot trống. Giữ nguyên `project.json` và chọn mẫu khớp máy.
+MCP nhận project Process VisualBasic 2021.10 và 2022.10 dạng Windows-Legacy hoặc Windows, riêng Windows 2021.10 cần từ bản vá 6. Hai dòng 2023.10 và 2024.10 dùng Windows. Bốn mẫu tự đăng ký với danh sách đích Robot trống. Giữ nguyên `project.json` và chọn mẫu khớp máy.
 
 ## 3. Bật skill và kết nối MCP
 
@@ -61,11 +64,26 @@ codex
 
 > $uipath-selectorprobe Dùng trực tiếp MCP uipath_selectorprobe. Gọi project_inspect và liệt kê bí danh project. Kiểm tra ref-demo 2023.10, mở và phân tích Process.xaml. Dùng examples/ref-order.json để gọi workflow_verify ở chế độ Plan. Báo code, planHash, robotRun và verified rồi dừng. Nếu thiếu MCP, báo lỗi kết nối và không chạy lệnh thay thế.
 
-Cần thấy `PROFILE_OK` trên bản clone sạch, các bí danh `probe`, `ref-demo`, `ref-2021`, `ref-2022` và cuối cùng `TEST_PLAN_READY`. Server do Codex tự khởi động. Với client JSON, chạy `node mcp/config.mjs` và ghép mục `mcpServers` theo [MCP.md](MCP.md).
+Cần thấy `PROFILE_OK` trên bản clone sạch, các bí danh `probe`, `ref-demo`, `ref-2021`, `ref-2022`, `ref-2024` và cuối cùng `TEST_PLAN_READY`. Server do Codex tự khởi động. Với client JSON, chạy `node mcp/config.mjs` và ghép mục `mcpServers` theo [MCP.md](MCP.md).
 
 ## 4. Chuẩn bị Studio, Robot và CLI trên Windows
 
 Dùng Windows PowerShell 5.1, desktop đang mở khóa, Studio và Robot đã kích hoạt cùng dòng với project, cùng tài khoản và thư mục tạm. Cấu hình nguồn NuGet có đúng package đã ghim. Ví dụ `ref-demo` dùng `UiPath.System.Activities` 23.10.6. Không cần Edge cho ca `Process.xaml`.
+
+### Chọn Studio 2024.10
+
+Để khởi chạy Codex với cả REFramework và SelectorProbe 2024.10, chạy đoạn lệnh này khi đã cấu hình MCP ở bước 3. Với cấu hình đã tạo bằng 3.1, chạy `node mcp/config.mjs --toml` rồi bổ sung `SELECTORPROBE_PROFILE` và `UIPATH_STUDIO_DIR_2024_10` vào `env_vars` của server. Giữ nguyên các mục khác. Mở phiên mới từ cùng cửa sổ PowerShell.
+
+```powershell
+$env:SELECTORPROBE_PROFILE = 'web24'
+$env:UIPATH_STUDIO_DIR_2024_10 = 'C:\Program Files\UiPath\Studio'
+node mcp/smoke.mjs --static
+node mcp/compat.mjs ref-2024 2024.10
+node mcp/verify.mjs examples/ref-order-2024.json --plan
+codex
+```
+
+Thay đường dẫn Studio theo máy. Kết quả mong đợi là `MCP_OK` kèm `web24`, `STATIC_OK` và `TEST_PLAN_READY`. Để chạy thử bằng Robot, dùng [hướng dẫn 2024.10](UIPATH-2024.md) và [cấu hình chỉ cho phép Process.xaml](mcp/projects.2024.json). Bỏ qua các lệnh dành riêng cho 2023.10 bên dưới.
 
 ### Kiểm tra Studio 2023.10
 
@@ -82,7 +100,7 @@ $env:SELECTORPROBE_STUDIO_DIR = $studio
 node mcp/smoke.mjs --static
 ```
 
-Kiểm tra đủ ba tệp và đúng phiên bản. `STATIC_OK` chỉ kiểm tra lab qua PowerShell. Với project 2021 hoặc 2022, đặt `UIPATH_STUDIO_DIR_2021_10` hoặc `UIPATH_STUDIO_DIR_2022_10` trỏ đến bộ cài tương ứng. `SELECTORPROBE_STUDIO_DIR` dành cho lab 2023.10 và là đường dẫn dự phòng của project nghiệp vụ. Nếu chạy qua ứng dụng khác, đặt đường dẫn trong mục `[mcp_servers.uipath_selectorprobe.env]` của TOML cục bộ, theo [hướng dẫn cấu hình](MCP.md).
+Kiểm tra đủ ba tệp và đúng phiên bản. `STATIC_OK` chỉ kiểm tra lab qua PowerShell. Với project 2021 hoặc 2022, đặt `UIPATH_STUDIO_DIR_2021_10` hoặc `UIPATH_STUDIO_DIR_2022_10` trỏ đến bộ cài tương ứng. `SELECTORPROBE_STUDIO_DIR` là đường dẫn dự phòng khi lab hoặc project nghiệp vụ chưa được đặt đường dẫn theo phiên bản. Nếu chạy qua ứng dụng khác, đặt đường dẫn trong mục `[mcp_servers.uipath_selectorprobe.env]` của TOML cục bộ, theo [hướng dẫn cấu hình](MCP.md).
 
 ### Lấy cấu trúc activity từ CLI chính thức
 
@@ -108,7 +126,7 @@ $env:UIPATH_UIP_PATH = $exe
 codex
 ```
 
-Nếu có bản thực thi chính thức, đặt `UIPATH_UIP_PATH` trực tiếp đến `uip.exe`. Không dùng `uipcli.exe` hoặc `UiPath.Studio.CommandLine.exe` cho biến này. `uipcli.exe` 23.10 chỉ là tùy chọn đóng gói lab qua `SELECTORPROBE_CLI`.
+Nếu có bản thực thi chính thức, đặt `UIPATH_UIP_PATH` trực tiếp đến `uip.exe`. Không dùng `uipcli.exe` hoặc `UiPath.Studio.CommandLine.exe` cho biến này. `uipcli.exe` 23.10 cho web23 hoặc 24.10 cho web24 là tùy chọn đóng gói lab qua `SELECTORPROBE_CLI`.
 
 Thử [yêu cầu lấy schema ở mục 2](PROMPTS.md) sau khi khởi động lại. `SCHEMA_PLAN_READY` cho biết lệnh dự kiến. `CLI_SNIPPET_READY` chứng minh đã lấy được mẫu. Agent cần kiểm tra lại trên Studio đích, đặc biệt với 2021–2022. Nếu CLI không trả đủ metadata, ưu tiên mẫu lưu từ Studio cùng project. Chỉ dùng XML thủ công khi đã xác định cả hai cách đều không phù hợp. Xem [quy tắc tạo XAML](AUTHORING.md).
 
@@ -140,7 +158,7 @@ Chỉ công nhận ca này khi có **`ACTIVITY_VERIFIED`, `verified=true`, `robo
 
 - **Project nghiệp vụ** — Lưu và đóng project, đưa bản sao sạch vào `studio-work/orders-qa/`. Khai báo bí danh, phiên bản package trực tiếp và quyền chia sẻ trong `mcp/projects.json` theo [mẫu](mcp/projects.example.json). Bắt đầu với `robotTargets: []`. Dùng `node mcp/compat.mjs orders-qa 2023.10` nếu đúng phiên bản. Làm theo [quy trình tạo revision, sửa và thử lại](BUSINESS.md).
 - **REFramework** — Kiểm tra [State Machine](REFramework-UiPath-2023.10.md), [dependency theo phiên bản](REFRAMEWORK-DEPENDENCIES.md) và [activity, namespace, import](ACTIVITIES.md). Thử tạo bản sao workflow bằng `node mcp/verify.mjs examples/ref-template-2021.json --plan`. Xem [các prompt nghiệp vụ](PROMPTS.md) để chạy từng bước.
-- **Selector web** — Trên máy 2023.10 có Edge và extension UiPath, đóng tab lab cũ, để trống cổng `127.0.0.1:18763`. Với quyền chạy thử trên trang mẫu, dùng `node mcp/smoke.mjs --full` một lần. Bộ chạy tự mở lab, nhập và bấm trên dữ liệu giả. Cần cả `FULL_PASS 7/7 + 9/9` và `LAB_OK`. Không chạy đồng thời `Start-Lab.cmd` hay `Verify-Full.cmd`. Tab ngoài lab chỉ cho đọc theo [scope đã duyệt](mcp/scopes.example.json). Xem [cách lấy, chọn và xác minh selector](SELECTORPROBE.md).
+- **Selector web** — Trên máy 2023.10 (web23) hoặc 2024.10 (web24) có Edge và extension UiPath, đóng tab lab cũ, để trống cổng `127.0.0.1:18763`. Với quyền chạy thử trên trang mẫu, dùng `node mcp/smoke.mjs --full` một lần. Bộ chạy tự mở lab, nhập và bấm trên dữ liệu giả. Cần cả `FULL_PASS 7/7 + 9/9` và `LAB_OK`. Không chạy đồng thời `Start-Lab.cmd` hay `Verify-Full.cmd`. Tab ngoài lab chỉ cho đọc theo [scope đã duyệt](mcp/scopes.example.json). Xem [cách lấy, chọn và xác minh selector](SELECTORPROBE.md).
 
 ## 7. Khi gặp lỗi
 

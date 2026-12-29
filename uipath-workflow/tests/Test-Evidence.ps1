@@ -5,7 +5,7 @@ Offline regression tests for Assert-Suite. Uses generated reports in a fresh
 temporary folder. Never starts a Robot or writes into the Robot report folder.
 #>
 [CmdletBinding()]
-param()
+param([ValidateSet('web23','web24')][string] $WebProfile='web23')
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $assertor = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/Assert-Suite.ps1'
@@ -45,7 +45,7 @@ function New-Sample([bool]$WithClicks) {
         $scope = $root
         if ($mode -eq 'iframe') { $scope = "<webctrl tag='IFRAME' id='orders-frame' />" + $root }
         $data = @{
-            schema='selector-probe/v2'; utc=[datetime]::UtcNow.ToString('o'); jobId=$job; profile='web23'; mode=$mode
+            schema='selector-probe/v2'; utc=[datetime]::UtcNow.ToString('o'); jobId=$job; profile=$WebProfile.ToLowerInvariant(); mode=$mode
             state=$state; step='Finished'; errorType=$null; passesCompleted=3; lastMatchCount=1
             readOnly=(-not $WithClicks); clickAttempted=$clicked; ordersClicks=[int]$clicked; controlClicks=0
             orderCode=''; check='gettext'; selectedId=''; attribute=''; expected=$expected; result=$result
@@ -98,7 +98,7 @@ function New-Sample([bool]$WithClicks) {
         passed=$true; planned=$cases.Count; completed=$cases.Count; passedCount=$cases.Count
         step='finished';failure=$null;errorType=$null;cases=$cases
     }
-    return @{SuiteId=$id; StartedUtc=$start; ReportDir=$testDir; Exercise=$WithClicks}
+    return @{WebProfile=$WebProfile; SuiteId=$id; StartedUtc=$start; ReportDir=$testDir; Exercise=$WithClicks}
 }
 
 function Check-RejectedCall([string]$Name) {
@@ -144,6 +144,7 @@ try {
         } finally { [IO.File]::WriteAllBytes($summary,$saved) }
         $opts['ArchiveDir'] = $archive
         try { Check-RejectedCall 'archive collision' } finally { $opts.Remove('ArchiveDir') }
+        Expect-Rejection 'other web profile' $first {param($r) $r.profile=if ($WebProfile -eq 'web24') {'web23'} else {'web24'}}
         Expect-Rejection 'false result' $summary {param($r) $r.passed=$false}
         Expect-Rejection 'string boolean' $summary {param($r) $r.passed='true'}
         Expect-Rejection 'suite mismatch' $summary {param($r) $r.suiteId=[guid]::NewGuid().ToString('N')}

@@ -9,6 +9,7 @@ import {
   constants,
 } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { webProfiles, type WebProfile } from './web.js';
 import { pins } from './pins.js';
 
 export class Stop extends Error {
@@ -46,14 +47,15 @@ export function digest(path: string, limit = 4 * 1024 * 1024) {
   return createHash('sha256').update(readFileSync(path)).digest('hex').toUpperCase();
 }
 export const sourceFiles = ['project.json', 'RunSuite.xaml', 'SelectorProbe.xaml', 'VerifyResult.xaml'];
-export function pinned(root: string, baseline: boolean, includeProject = false) {
+export function pinned(root: string, baseline: boolean, includeProject = false, web: WebProfile = 'web23') {
   try {
+    const folder = webProfiles[web].folder;
     const paths = { ...pins } as Record<string, string>;
     if (includeProject)
       for (const file of sourceFiles)
-        paths['SelectorProbe/' + file] = paths['mcp/baseline/SelectorProbe/' + file];
+        paths[folder + '/' + file] = paths['mcp/baseline/' + folder + '/' + file];
     for (const [rel, hash] of Object.entries(paths)) {
-      if (rel.startsWith('mcp/') && !baseline) continue;
+      if (rel.startsWith('mcp/') && (!baseline || !rel.startsWith('mcp/baseline/' + folder + '/'))) continue;
       const p = join(root, rel);
       for (let d = dirname(p); d !== root; d = dirname(d)) {
         if (dirname(d) === d) throw Error();
@@ -66,10 +68,10 @@ export function pinned(root: string, baseline: boolean, includeProject = false) 
   }
 }
 // Only these pinned helper files may accompany a repaired project.
-export function copyEngine(root: string, output: string) {
+export function copyEngine(root: string, output: string, web: WebProfile = 'web23') {
   for (const rel of Object.keys(pins).filter((s) => !s.startsWith('mcp/'))) {
     mkdirSync(dirname(join(output, rel)), { recursive: true, mode: 0o700 });
     copyFileSync(join(root, rel), join(output, rel), constants.COPYFILE_EXCL);
   }
-  pinned(output, false, true);
+  pinned(output, false, true, web);
 }

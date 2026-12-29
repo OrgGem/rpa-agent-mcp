@@ -1,0 +1,9 @@
+{
+  "project": "ref-2024",
+  "file": "Framework/InitAllSettings.xaml",
+  "inputs": {},
+  "expected": {
+    "out_QueueName": "Orders_QA",
+    "out_MaxRetries": 1
+  }
+}

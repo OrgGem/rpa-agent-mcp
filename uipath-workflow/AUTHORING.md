@@ -1,6 +1,6 @@
 # Tạo XAML theo phiên bản bằng công cụ UiPath
 
-**Quy tắc của MCP 3.1** — Khi cần một activity mới, lấy cấu trúc từ công cụ UiPath và giữ lại workflow chứa scope do Studio lưu. Khi sửa thuộc tính, thay đúng giá trị trên node đã tồn tại. Chỉ viết XML thủ công sau khi đã xác định công cụ và mẫu phù hợp đều thiếu. Luôn xác minh bản sao bằng đúng dòng Studio và Robot.
+**Quy tắc của MCP 3.2** — Khi cần một activity mới, lấy cấu trúc từ công cụ UiPath và giữ lại workflow chứa scope do Studio lưu. Khi sửa thuộc tính, thay đúng giá trị trên node đã tồn tại. Chỉ viết XML thủ công sau khi đã xác định công cụ và mẫu phù hợp đều thiếu. Luôn xác minh bản sao bằng đúng dòng Studio và Robot.
 
 ## 1. Xác định môi trường đích
 
@@ -22,15 +22,17 @@ Ba tham số đầu vào cần đối chiếu với project.json là studioVersi
 | 2021.10 | Legacy trên .NET Framework. Windows từ 2021.10.6 trên .NET 6 | ref-2021 dùng 21.10.10.0 Legacy |
 | 2022.10 | Windows hoặc Legacy | ref-2022 dùng 22.10.18.0 Windows |
 | 2023.10 | Windows | ref-demo dùng 23.10.15.0 Windows |
+| 2024.10 | Windows, .NET 8 | [ref-2024](studio-work/ref-2024/README.vi.md) dùng 24.10.10.0 Windows |
 
-Windows 2021.10.5 trở xuống có ranh giới .NET 5. Không đổi số phiên bản trong manifest để bỏ qua ràng buộc này. Các ví dụ 2021/2022 dùng System và Excel. Xem [ma trận gói và mẫu REFramework](REFRAMEWORK-DEPENDENCIES.md) trước khi thêm package. Mẫu SelectorProbe cùng lệnh Full và ba công cụ uia_inspect, uia_verify, activity_run giữ cấu hình web23 riêng.
+Windows 2021.10.5 trở xuống có ranh giới .NET 5. Không đổi số phiên bản trong manifest để bỏ qua ràng buộc này. Các ví dụ 2021, 2022 và 2024 dùng System và Excel. Xem [ma trận gói và mẫu REFramework](REFRAMEWORK-DEPENDENCIES.md) trước khi thêm package. Mẫu SelectorProbe cùng lệnh Full và ba công cụ uia_inspect, uia_verify, activity_run dùng web23 mặc định hoặc [web24](UIPATH-2024.md) do người vận hành chọn. Lấy schema activity mới từ CLI trên bản sao của đúng project. Không dùng TFM net6.0 của một package để suy ra project Windows 2024.10 chạy .NET 6.
 
-Để thêm project thật, đăng ký bản sao và các phiên bản đã được phép theo [BUSINESS.md](BUSINESS.md). Ví dụ ref-2021 và ref-2022 có sẵn, không cần tạo projects.json cho Plan. Mặc định chỉ cho phép thiết lập ca và build. Trên máy Windows có nhiều bản Studio, chỉ định thư mục theo từng dòng qua biến môi trường của tiến trình MCP. Ví dụ dưới đây minh họa vị trí cài tùy chỉnh, cần dùng thư mục thực chứa UiPath.Studio.CommandLine.exe.
+Để thêm project thật, đăng ký bản sao và các phiên bản đã được phép theo [BUSINESS.md](BUSINESS.md). Ví dụ ref-2021, ref-2022, ref-demo và ref-2024 có sẵn, không cần tạo projects.json cho Plan. Mặc định chỉ cho phép thiết lập ca và build. Trên máy Windows có nhiều bản Studio, chỉ định thư mục theo từng dòng qua biến môi trường của tiến trình MCP. Ví dụ dưới đây minh họa vị trí cài tùy chỉnh, cần dùng thư mục thực chứa UiPath.Studio.CommandLine.exe.
 
 ```powershell
 $env:UIPATH_STUDIO_DIR_2021_10 = 'C:\RPA\Studio2021'
 $env:UIPATH_STUDIO_DIR_2022_10 = 'C:\RPA\Studio2022'
 $env:UIPATH_STUDIO_DIR_2023_10 = 'C:\RPA\Studio2023'
+$env:UIPATH_STUDIO_DIR_2024_10 = 'C:\RPA\Studio2024'
 ```
 
 Khi không có biến riêng, worker đọc SELECTORPROBE_STUDIO_DIR rồi dùng cơ chế tìm Studio. Worker loại bản khác dòng, ưu tiên bản vá khớp nếu có nhiều lựa chọn và kiểm tra ngưỡng .6 cho Windows 2021. Kết quả Studio và Robot thực tế lưu trong studio.json và robot.json. Nếu tổ chức yêu cầu đúng bản vá, hãy trỏ thẳng tới thư mục riêng, đối chiếu version, cliVersion và robotVersion.
@@ -105,7 +107,7 @@ Nếu không có công cụ hay mẫu tương thích, ghi rõ lý do. Các phư�
 
 Trường browser trong workflow_inspect cho biết phạm vi Classic hoặc Modern, cấu hình tìm kiếm, selector động và dấu hiệu iframe. Các giá trị định danh và chuỗi selector được lược bỏ khỏi thống kê. Nếu cấp shareSource thì cửa sổ mã nguồn có thể vẫn chứa giá trị thật.
 
-Đối chiếu [OrgGem/rpa-agent-mcp](https://github.com/OrgGem/rpa-agent-mcp/tree/28933904a5bb2123f5eddf6621e98729d6384081), nhất là [browser-runtime.mjs](https://github.com/OrgGem/rpa-agent-mcp/blob/28933904a5bb2123f5eddf6621e98729d6384081/src/browser-runtime.mjs) và [g0-probe.mjs](https://github.com/OrgGem/rpa-agent-mcp/blob/28933904a5bb2123f5eddf6621e98729d6384081/src/g0-probe.mjs). Tại snapshot này, phần tương tác trình duyệt có xử lý thuộc tính và frame. Chưa tìm thấy parser đầy đủ cho file workflow XAML. MCP 3.1 chỉ tham khảo cách phân biệt ngữ cảnh mục tiêu. Không tự đăng ký native host, thay extension, chạy script DOM hoặc thêm Playwright. Cần xác minh selector bằng UiPath trong phiên trình duyệt thật tương ứng.
+Đối chiếu [OrgGem/rpa-agent-mcp](https://github.com/OrgGem/rpa-agent-mcp/tree/28933904a5bb2123f5eddf6621e98729d6384081), nhất là [browser-runtime.mjs](https://github.com/OrgGem/rpa-agent-mcp/blob/28933904a5bb2123f5eddf6621e98729d6384081/src/browser-runtime.mjs) và [g0-probe.mjs](https://github.com/OrgGem/rpa-agent-mcp/blob/28933904a5bb2123f5eddf6621e98729d6384081/src/g0-probe.mjs). Tại snapshot này, phần tương tác trình duyệt có xử lý thuộc tính và frame. Chưa tìm thấy parser đầy đủ cho file workflow XAML. MCP 3.2 chỉ tham khảo cách phân biệt ngữ cảnh mục tiêu. Không tự đăng ký native host, thay extension, chạy script DOM hoặc thêm Playwright. Cần xác minh selector bằng UiPath trong phiên trình duyệt thật tương ứng.
 
 ### Tài liệu bổ sung
 

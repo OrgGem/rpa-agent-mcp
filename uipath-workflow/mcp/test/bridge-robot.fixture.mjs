@@ -7,6 +7,9 @@ import {makeReport} from './samples.mjs';
 const dir = process.env.TEST_BRIDGE_JOB;
 assert.equal(process.cwd(), dir);
 const scenario = process.env.TEST_BRIDGE_CASE;
+const profile = process.env.SELECTORPROBE_PROFILE;
+assert.ok(profile === 'web23' || profile === 'web24');
+assert.equal(process.env.TEST_BRIDGE_VERSION, profile === 'web24' ? '2024.10.10' : '2023.10.15');
 const args = process.argv.slice(2);
 assert.deepEqual(args.slice(0, 2), ['execute', '--file']);
 assert.ok(existsSync(args[2]));
@@ -21,8 +24,9 @@ if (scenario === 'robotfail') process.exit(19);
 if (scenario === 'timeout') await new Promise(resolve => setTimeout(resolve, 10_000));
 if (scenario === 'noreport') process.exit(0);
 
-const report = makeReport(req);
+const report = {...makeReport(req), profile};
 const changes = {
+  reportprofile: {profile: profile === 'web24' ? 'web23' : 'web24'},
   mismatch: {jobId: 'a'.repeat(32)}, scope: {root: "<webctrl tag='DIV' />"},
   mode: {mode: 'swapped'}, expected: {expected: 'wrong'},
   badtime: {utc: '2022-01-01T01:02:03.0000000Z'}, click: {clickAttempted: true},

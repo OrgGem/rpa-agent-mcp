@@ -8,6 +8,16 @@ Mở Codex từ `uipath-workflow/` theo [README](README.md). Mỗi đoạn tríc
 
 Kết quả mong đợi gồm `OPENED`, `WORKFLOW_OK`, `TEST_PLAN_READY`. Trong [ca này](examples/ref-order.json), `in_Code` là String, `in_Attempt` là Int32 và `out_Status` là String. Nếu agent chỉ đọc tệp trên đĩa thì chưa chứng minh được kết nối MCP.
 
+### Thử riêng trên UiPath 2024.10
+
+Dùng [hướng dẫn 2024.10](UIPATH-2024.md) để cấu hình máy. Ca nghiệp vụ [ref-order-2024](examples/ref-order-2024.json) hoạt động ở bước Plan với cả hai cấu hình lab.
+
+> $uipath-selectorprobe Dùng MCP gọi project_inspect, báo riêng profile của lab và bí danh nghiệp vụ. Gọi project_compatibility cho ref-2024 với release 2024.10. Mở Main.xaml, tìm nơi gọi Process.xaml và kiểm tra kiểu đối số. Dùng baseHash hiện tại, lập Plan cho examples/ref-order-2024.json với kỳ vọng out_Status bằng SUCCESS. Báo planHash, robotEnabled, robotRun và verified. Dừng trước Build.
+
+Để kiểm tra lab 2024.10, đặt `$env:SELECTORPROBE_PROFILE = 'web24'` trong PowerShell trước khi mở Codex. Nếu nâng cấp cấu hình cũ, kiểm tra `env_vars` theo [README](README.md).
+
+> $uipath-selectorprobe Gọi project_inspect, kiểm tra required.profile là web24, System 24.10.7 và UIAutomation 24.10.12. Nếu khớp, gọi project_check ở mode Static với autoRepair=false. Báo webProfile, code và fullVerified. Nếu đang ở web23, dừng và chỉ cách mở đúng phiên. Chưa chạy Robot.
+
 ## 2. Lấy schema activity bằng CLI
 
 > $uipath-selectorprobe Trên ref-demo, kiểm tra UiPath.System.Activities và lấy baseHash hiện tại. Gọi activity_schema mode Plan cho UiPath.Core.Activities.LogMessage. Cho biết provider và configured. Nếu máy Windows QA đã cấu hình uip và được phép dùng feed, gọi Fetch với đúng className, project, baseHash và planHash của bước Plan. Chỉ liệt kê thuộc tính CLI trả về, chưa sửa XAML hay gọi Robot. Nếu thiếu schema, giải thích cách lấy mẫu Studio tương thích.
@@ -18,7 +28,7 @@ Với Windows, kiểm tra provider `uip rpa activities get-default-xaml`. Với 
 
 > $uipath-selectorprobe Trên ref-2021, đọc examples/ref-template-2021.json và Framework/InitAllSettings.xaml. Kiểm tra kiểu trả về, Excel.Activities, imports và ReadRange_1. Dùng workflow_write với compose.template để tạo Tests/CheckSettings.xaml trong revision riêng. Dùng SheetName Settings và DisplayName Read test configuration. Cho tôi xem diff. Dùng revision và baseHash mới để lập Plan kỳ vọng out_QueueName là Orders_QA và out_MaxRetries là 1. Dừng ở Plan.
 
-Có thể kiểm tra độc lập bằng `node mcp/verify.mjs examples/ref-template-2021.json --plan`. Tệp mới nằm trong bản sao của job, ngoài danh sách đích Robot mặc định. Với 2022, thay `ref-2021` và hậu tố `-2021` bằng `ref-2022` và `-2022`.
+Có thể kiểm tra độc lập bằng `node mcp/verify.mjs examples/ref-template-2021.json --plan`. Tệp mới nằm trong bản sao của job, ngoài danh sách đích Robot mặc định. Với 2022 hoặc 2024, dùng đúng bí danh và ca tương ứng của [ref-2022](examples/ref-template-2022.json) hoặc [ref-2024](examples/ref-template-2024.json).
 
 ## 4. Sửa một workflow rồi chạy Robot đúng một lần
 
@@ -26,7 +36,7 @@ Chỉ dùng trên máy QA 2023.10 sau khi đã duyệt mã và cấp quyền cho
 
 > $uipath-selectorprobe Dùng ref-demo/Process.xaml. Xác nhận Sequence_1 là Sequence ngoài cùng rồi chỉ đổi DisplayName thành Process order QA bằng workflow_write.compose trên bản sao. Kiểm tra diff để chắc chắn logic và đối số được giữ nguyên. Lập Plan trên revision vừa sửa theo examples/ref-order.json. Nếu robotEnabled=true và scope vẫn đúng, tôi cho phép Build rồi chạy đúng một lần trên máy QA. Dùng planHash từ Plan và buildJob, packageHash của Build. Đối chiếu out_Status bằng SUCCESS. Báo revision, jobId, buildJob, các phép so sánh, thư mục bằng chứng và bước chưa kiểm tra. Không ghi đè nguồn, không đổi quyền, không tự chạy lại.
 
-Đối chiếu từng bước với [hướng dẫn kiểm thử nghiệp vụ](BUSINESS.md).
+Với **2024.10**, dùng `ref-2024/Process.xaml` và `examples/ref-order-2024.json` trong yêu cầu trên. Trước khi chạy, người vận hành cần duyệt [quyền cho Process.xaml](mcp/projects.2024.json) trên máy QA cùng phiên bản. Đối chiếu từng bước với [hướng dẫn kiểm thử nghiệp vụ](BUSINESS.md).
 
 | Công cụ | Dữ liệu cần giữ cho bước kế tiếp |
 |---|---|
@@ -44,7 +54,7 @@ Chỉ dùng trên máy QA 2023.10 sau khi đã duyệt mã và cấp quyền cho
 
 ## 6. Kiểm tra selector Edge bằng UiPath
 
-**Lab cục bộ trên 2023.10** có thao tác nhập và bấm. Chỉ dùng khi đã duyệt thao tác với trang thử nghiệm.
+**Lab cục bộ** có thao tác nhập và bấm. Kiểm tra `project_inspect.required.profile` đúng với máy QA, `web23` cho 2023.10 hoặc `web24` cho 2024.10. Chỉ dùng khi đã duyệt thao tác với trang thử nghiệm.
 
 > $uipath-selectorprobe Dùng uia_inspect trên scope lab, labMode normal. Chọn target search, gọi uia_verify với candidateId vừa nhận. Dùng ID mới của search từ phản hồi verify để gọi activity_run với Lookup và TEST-104 đúng một lần. Kiểm tra SMOKE_OK, verified, trạng thái “TEST-104 | Đã giao”, một lần bấm trong vùng đơn hàng và không bấm form đối chứng. Báo kết quả từng check, không gửi lại nếu bị gián đoạn.
 

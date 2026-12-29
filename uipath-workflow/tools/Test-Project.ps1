@@ -1,23 +1,40 @@
 #requires -Version 5.1
 # Static checks for the SelectorProbe project only. Never load or execute XAML.
 [CmdletBinding()]
-param([string] $ProjectDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelectorProbe'))
+param(
+    [string] $ProjectDir,
+    [ValidateSet('web23','web24')][string] $WebProfile='web23'
+)
+$WebProfile=$WebProfile.ToLowerInvariant()
+if ($WebProfile -ceq 'web24') {
+    $folderName='SelectorProbe24'
+    $studioVersion='24.10.10.0'
+    $automation='[24.10.12]'
+    $system='[24.10.7]'
+} else {
+    $folderName='SelectorProbe'
+    $studioVersion='23.10.15.0'
+    $automation='[23.10.17]'
+    $system='[23.10.6]'
+}
+if (-not $ProjectDir) { $ProjectDir=Join-Path (Split-Path -Parent $PSScriptRoot) $folderName }
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $folder = (Get-Item -LiteralPath $ProjectDir).FullName
 $meta = Get-Content -LiteralPath (Join-Path $folder 'project.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($meta.name -cne 'SelectorProbe' -or $meta.main -cne 'SelectorProbe.xaml' -or
     $meta.targetFramework -cne 'Windows' -or $meta.expressionLanguage -cne 'VisualBasic' -or
-    $meta.studioVersion -cnotmatch '^(?:20)?23\.10(?:\.\d+){0,2}$' -or
+    ($WebProfile -ceq 'web24' -and $meta.studioVersion -cne $studioVersion) -or
+    ($WebProfile -ceq 'web23' -and $meta.studioVersion -cnotmatch '^(?:20)?23\.10(?:\.\d+){0,2}$') -or
     $meta.projectVersion -cnotmatch '^\d+\.\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$' -or
     $meta.runtimeOptions.requiresUserInteraction -isnot [bool] -or -not $meta.runtimeOptions.requiresUserInteraction -or
     $meta.designOptions.outputType -cne 'Process') {
-    throw 'Expected an interactive Windows VB SelectorProbe process for Studio 2023.10.'
+    throw "Expected the interactive Windows VB SelectorProbe process for $WebProfile."
 }
 if (@($meta.dependencies.PSObject.Properties).Count -ne 2 -or
-    $meta.dependencies.'UiPath.UIAutomation.Activities' -cne '[23.10.17]' -or
-    $meta.dependencies.'UiPath.System.Activities' -cne '[23.10.6]') {
-    throw 'Dependency mismatch. Expected exactly UIAutomation [23.10.17] and System [23.10.6].'
+    $meta.dependencies.'UiPath.UIAutomation.Activities' -cne $automation -or
+    $meta.dependencies.'UiPath.System.Activities' -cne $system) {
+    throw "Dependency mismatch. Expected exactly UIAutomation $automation and System $system."
 }
 $entries = @($meta.entryPoints | ForEach-Object { $_.filePath })
 if ($entries.Count -ne 2 -or $entries -cnotcontains 'SelectorProbe.xaml' -or $entries -cnotcontains 'RunSuite.xaml') {
@@ -120,6 +137,7 @@ foreach ($file in $files) {
         }
     }
     if ($isProbe) {
+        if (-not $doc.DocumentElement.InnerText.Contains('{"profile","' + $WebProfile + '"}')) { throw 'Unexpected selector evidence profile.' }
         foreach ($kind in @('FindChildren','WaitUiElementAppear','GetAttribute','GetValue')) {
             if (-not $doc.SelectSingleNode("//ui:$kind",$ns)) { throw "Missing $kind in $name." }
         }
@@ -134,4 +152,4 @@ foreach ($file in $files) {
         }
     }
 }
-[pscustomobject]@{ ProjectVersion=$meta.projectVersion; WorkflowCount=$files.Count; Calls=$callCount; Passed=$true }
+[pscustomobject]@{ WebProfile=$WebProfile; ProjectVersion=$meta.projectVersion; WorkflowCount=$files.Count; Calls=$callCount; Passed=$true }

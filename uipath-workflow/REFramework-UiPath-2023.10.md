@@ -1,8 +1,15 @@
 # Triển khai quy trình nghiệp vụ bằng UiPath REFramework
 
-**Mục tiêu** — Mỗi giao dịch có một khóa, một kết quả có thể kiểm chứng và quy tắc xử lý rõ khi xảy ra lỗi. Ví dụ trong hướng dẫn xử lý đơn hàng theo lô. Áp dụng cho Studio 2023.10, Windows, Visual Basic.
+**Mục tiêu** — Mỗi giao dịch có một khóa, một kết quả có thể kiểm chứng và quy tắc xử lý rõ khi xảy ra lỗi. Hướng dẫn minh họa xử lý đơn hàng theo lô bằng Visual Basic trên Studio 2023.10 và 2024.10, đích Windows.
 
-Mẫu Robotic Enterprise Framework của UiPath dùng State Machine để tách phần điều phối khỏi nghiệp vụ. Khi làm dự án thật, hãy tạo project từ mẫu **Robotic Enterprise Framework** trong Studio đúng phiên bản hoặc giữ nguyên framework mà doanh nghiệp đang dùng. Gói UiPath Workflow MCP 3.0 kèm `studio-work/ref-demo`, một ví dụ thu gọn gồm hai workflow để thử luồng điều khiển bằng dữ liệu giả. Ví dụ không có Queue, Excel, đăng nhập hay ứng dụng thật.
+Mẫu Robotic Enterprise Framework của UiPath dùng State Machine để tách phần điều phối khỏi nghiệp vụ. Khi làm dự án thật, hãy tạo project từ mẫu **Robotic Enterprise Framework** trong Studio đúng phiên bản hoặc giữ nguyên framework mà doanh nghiệp đang dùng. Các ví dụ trong repo mô phỏng giao dịch bằng dữ liệu giả, không gọi Queue hoặc đăng nhập vào ứng dụng thật.
+
+| Mẫu | Workflow và cấu hình | Gói trực tiếp |
+|---|---|---|
+| [ref-demo · 2023.10](studio-work/ref-demo/README.vi.md) | `Main.xaml` điều phối và `Process.xaml` phân loại. Cấu hình nằm trong bộ nhớ. | System 23.10.6 |
+| [ref-2024 · 2024.10](studio-work/ref-2024/README.vi.md) | Thêm `Framework/InitAllSettings.xaml` để đọc `Data/Config.xlsx` tại Init. | System 24.10.7 và Excel 2.24.4 |
+
+[Studio 2024.10](https://docs.uipath.com/studio/standalone/2024.10/user-guide/about-automation-projects) dùng .NET 8 cho dự án Windows. Các gói trên có nhóm phụ thuộc NuGet Windows `net6.0-windows7.0`. Đây là thông tin của thư viện, nên giữ nguyên `targetFramework=Windows` và xác minh trên máy 2024.10. Xem [bảng dependency](REFRAMEWORK-DEPENDENCIES.md) để đối chiếu cả các dự án 2021.10 và 2022.10.
 
 ## 1. Chốt đơn vị giao dịch trước khi viết XAML
 
@@ -20,14 +27,14 @@ Với bài toán cập nhật trạng thái đơn, chọn **một đơn hàng** 
 
 ## 2. Điều phối bằng bốn trạng thái
 
-Sơ đồ dưới đây mô tả sáu đường chuyển của ví dụ `ref-demo`. Với mẫu chính thức, hãy đọc điều kiện Transition của phiên bản đang sử dụng trước khi sửa. Các điều kiện rời khỏi một trạng thái phải loại trừ nhau và bao phủ các kết quả hợp lệ.
+Sơ đồ dưới đây mô tả sáu đường chuyển của [ref-demo](studio-work/ref-demo/Main.xaml) và [ref-2024](studio-work/ref-2024/Main.xaml). Với mẫu chính thức, hãy đọc điều kiện Transition của phiên bản đang sử dụng trước khi sửa. Các điều kiện rời khỏi một trạng thái phải loại trừ nhau và bao phủ các kết quả hợp lệ.
 
 ```mermaid
 flowchart TD
   A["Init"] -->|"Khởi tạo thành công"| B["Get Transaction Data"]
   A -->|"Khởi tạo thất bại"| D["End Process"]
   B -->|"Có giao dịch"| C["Process Transaction"]
-  B -->|"Hết dữ liệu, dừng hoặc lỗi nguồn"| D
+  B -->|"Hết dữ liệu hoặc lỗi nguồn"| D
   C -->|"Thành công hoặc lỗi nghiệp vụ"| B
   C -->|"Lỗi kỹ thuật cần khôi phục phiên"| A
 ```
@@ -36,6 +43,7 @@ flowchart TD
 
 Trước lần chạy đầu, xác định môi trường, đường dẫn cấu hình, nguồn và giới hạn. Với mẫu sử dụng `Data/Config.xlsx`, đọc đúng các sheet hiện có như Settings, Constants và Assets. Lấy bí mật qua cơ chế đã được doanh nghiệp cấu hình. Không đưa mật khẩu vào JSON gửi MCP hoặc log.
 
+- Trong [InitAllSettings của ref-2024](studio-work/ref-2024/Framework/InitAllSettings.xaml), `Read Range Workbook` đọc sheet `Settings`. Kiểm tra khóa `QueueName` và `MaxRetryNumber` xuất hiện đúng một lần. Giá trị số lần thử lại phải là một chữ số từ 0 đến 3. Cấu hình mẫu cho phép một lần thử lại trên mỗi giao dịch.
 - Chỉ đọc cấu hình và nạp bảng dữ liệu một lần khi chưa có. Mỗi lần quay lại Init có thể cần mở lại phiên ứng dụng.
 - Giữ số giao dịch, khóa nghiệp vụ, số lần thử và kết quả đã ghi qua các lần khôi phục. Đặt lại bộ đếm tại Init có thể gây lặp vô hạn.
 - Nếu khởi tạo thất bại, lưu lỗi gốc và đi nhánh dọn dẹp. Đặt giới hạn cho thao tác mở lại ứng dụng. Không tự động đóng mọi tiến trình của người dùng.
@@ -96,20 +104,36 @@ Khi thay đổi kiểu của `TransactionItem`, cập nhật biến của Main, 
 
 Ví dụ, giới hạn một lần retry nghĩa là tối đa hai lần gọi nghiệp vụ cho một mục. Chỉ thêm Retry Scope cục bộ cho bước đọc hoặc bước có khả năng chạy lại an toàn. Việc nhân nhiều lớp retry có thể làm số lần gửi dữ liệu vượt dự kiến.
 
-Với lô lớn, có thể tách **Dispatcher** để đọc, kiểm tra và đưa từng mục vào Queue, và **Performer** để thực thi. Dùng khóa tham chiếu nhất quán, theo dõi số mục đã tạo, đã nhận, đã chốt và chờ đối soát. Mẫu hai workflow đi kèm là lô trong bộ nhớ với bộ đếm cục bộ.
+Với lô lớn, có thể tách **Dispatcher** để đọc, kiểm tra và đưa từng mục vào Queue, và **Performer** để thực thi. Dùng khóa tham chiếu nhất quán, theo dõi số mục đã tạo, đã nhận, đã chốt và chờ đối soát. Cả hai mẫu đều giữ giao dịch và bộ đếm trong bộ nhớ. Đừng dùng lại vòng lặp retry này cho Queue có Auto Retry khi chưa xác định rõ nơi chịu trách nhiệm.
 
 ## 5. Quy trình làm việc của agent qua MCP
 
-1. Dùng `project_inspect` để xác định bí danh. Gọi `workflow_open` trên Main, xem graph nếu được phép đọc source, kiểm tra initial, final, transitions, unreachable và unresolved. Graph là phân tích tĩnh, không chứng minh các biểu thức điều kiện đúng.
+1. Dùng `project_inspect` để xác định bí danh. Gọi `project_compatibility` theo đúng dòng Studio, chẳng hạn `ref-2024` với `release=2024.10`. Gọi `workflow_open` trên Main, xem graph nếu được phép đọc source, kiểm tra initial, final, transitions, unreachable và unresolved. Graph là phân tích tĩnh, không chứng minh các biểu thức điều kiện đúng.
 2. Dùng `workflow_inspect` để đối chiếu chữ ký workflow, dependency và imports. Nếu thiếu gói, dùng `studio_prepare` Plan rồi Analyze hoặc Build trên bản sao. Kiểm tra phiên bản đã resolve trong Studio.
-3. Thay đổi nhỏ nhất bằng `workflow_write`. Tạo workflow con từ recipe, sửa vùng xác định duy nhất bằng edits, hoặc nhập XAML do Studio xuất. Đọc diff và giữ revision cùng baseHash mới. Tránh thay toàn bộ Main bằng Sequence.
-4. Chạy `workflow_verify` Plan cho từng child, sau đó Build. Với QueueItem hoặc DataTable, tạo workflow thử nghiệm nhận khóa và dữ liệu giả, khởi tạo đối tượng có kiểu trong Studio, gọi child rồi trả về kết quả vô hướng. Không lấy việc từ Queue sản xuất.
-5. Dùng `workflow_run` trên máy thử nghiệm đã cấp quyền cho tệp đích. Chỉ kết luận khi ACTIVITY_VERIFIED và tất cả phép so sánh đều đạt. Với ngoại lệ mong đợi, cần trùng chính xác lớp đã khai báo.
+3. Với activity mới, gọi `activity_schema` Plan rồi Fetch khi CLI hỗ trợ. Đưa `jobId` của `CLI_SNIPPET_READY` vào `workflow_write.compose.activityJob` ở đúng revision. Khi cần scope phức tạp hoặc CLI thiếu metadata, dùng mẫu lưu bởi Studio cùng dự án qua `compose.template`. Chỉ dùng `recipe`, `edits` hoặc `xaml` với `fallback=no_matching_tool` sau khi đã giải thích vì sao cả hai cách trên đều không phù hợp. Xem [quy tắc tạo XAML](AUTHORING.md), đọc diff và dùng `revision` cùng `baseHash` mới. Giữ State Machine của Main.
+4. Chạy `workflow_verify` Plan cho từng workflow con. Giữ nguyên đầu vào và kỳ vọng, truyền `planHash` vừa nhận để Build. Với QueueItem hoặc DataTable, tạo workflow thử nghiệm nhận khóa và dữ liệu giả, khởi tạo đối tượng có kiểu trong Studio, gọi child rồi trả về kết quả vô hướng. Không lấy việc từ Queue sản xuất.
+5. Trên máy thử nghiệm đã cấp quyền cho tệp đích, gọi `workflow_run` một lần với `buildJob` và `packageHash` vừa nhận trong cùng phiên. Chỉ kết luận khi có `ACTIVITY_VERIFIED`, `verified=true`, `robotRun=true` và mọi phép so sánh đều đạt. Với ngoại lệ mong đợi, cần trùng chính xác lớp đã khai báo.
 6. Kiểm tra Main với lô nhỏ. Đếm giao dịch, số lượt gọi, số lần ghi, lỗi và trạng thái cuối. Sau cùng dùng Validate Project và `studio_prepare` Build trên revision sạch. Gói có McpVerify.xaml là gói thử nghiệm, không dùng để phát hành.
 
-## 6. Bài thực hành trong gói 3.0
+## 6. Thử hai mẫu bằng MCP
 
-Từ thư mục đã giải nén, chạy các lệnh sau để tạo các kế hoạch kiểm thử ngoại tuyến.
+Từ thư mục `uipath-workflow/`, chọn nhóm lệnh khớp với dự án. Plan tạo bản thử riêng và chưa gọi Robot.
+
+### Studio 2024.10
+
+```powershell
+node mcp/compat.mjs ref-2024 2024.10
+node mcp/verify.mjs examples/ref-config-2024.json --plan
+node mcp/verify.mjs examples/ref-order-2024.json --plan
+node mcp/verify.mjs examples/ref-reject-2024.json --plan
+node mcp/verify.mjs examples/ref-system-2024.json --plan
+node mcp/verify.mjs examples/ref-empty-2024.json --plan
+node mcp/verify.mjs examples/ref-batch-2024.json --plan
+```
+
+Bắt đầu từ [ca kiểm tra cấu hình](examples/ref-config-2024.json). Cần so sánh `out_QueueName` với `Orders_QA` và `out_MaxRetries` với `1` khi chạy thật. Muốn thử tạo workflow từ mẫu có sẵn, dùng `node mcp/verify.mjs examples/ref-template-2024.json --plan`. Ca này sao chép workflow đọc Excel vào `Tests/CheckSettings.xaml` trên một revision riêng.
+
+### Studio 2023.10
 
 ```powershell
 node mcp/verify.mjs examples/ref-order.json --plan
@@ -119,7 +143,13 @@ node mcp/verify.mjs examples/ref-empty.json --plan
 node mcp/verify.mjs examples/ref-batch.json --plan
 ```
 
-Trên máy Windows đã chuẩn bị Studio, thay `--plan` bằng `--build` để kiểm tra và đóng gói. Chỉ dùng `--run` sau khi cho phép đúng workflow trong cấu hình và kiểm tra dữ liệu thử. Chi tiết ở BUSINESS.md của gói.
+### Chạy thật trên Windows
+
+Chọn Studio và Robot đúng phiên bản, khôi phục package và dùng Validate Project. Nếu cần chỉ định thư mục cài, đặt `UIPATH_STUDIO_DIR_2024_10` hoặc `UIPATH_STUDIO_DIR_2023_10` theo [hướng dẫn thiết lập](README.md). Thay `--plan` bằng `--build` để phân tích và đóng gói. Chỉ dùng `--run` sau khi đã duyệt đúng workflow và dữ liệu thử. Lệnh này tự lập kế hoạch, build và gọi Robot một lần.
+
+[Mẫu cấp quyền 2024](mcp/projects.2024.json) chỉ chứa `Process.xaml` trong `robotTargets`. Để thử cấu hình hoặc cả lô, người vận hành cần duyệt riêng `Framework/InitAllSettings.xaml` hoặc `Main.xaml` và các workflow mà chúng gọi. Làm theo [quy trình kiểm thử nghiệp vụ](BUSINESS.md) để đăng ký, đối chiếu bằng chứng và xử lý trường hợp không rõ trạng thái job.
+
+### Đối chiếu kết quả lô mặc định
 
 | Mục theo thứ tự | Lần đầu | Thử lại | Kết quả cuối |
 |---|---|---|---|
@@ -134,6 +164,8 @@ Trước khi đưa vào vận hành, thử thêm mất kết nối sau ghi, đ�
 
 ## Tài liệu đối chiếu
 
+- [UiPath Studio 2024.10 · Robotic Enterprise Framework](https://docs.uipath.com/studio/standalone/2024.10/user-guide/robotic-enterprise-framework)
+- [UiPath Studio 2024.10.10 · Các gói đi kèm bộ cài](https://docs.uipath.com/studio/standalone/2024.10/release-notes/2024-10-10)
 - [UiPath Studio 2023.10 · Robotic Enterprise Framework](https://docs.uipath.com/studio/standalone/2023.10/user-guide/robotic-enterprise-framework)
 - [UiPath · Main.xaml của mẫu REFramework](https://github.com/UiPath/ReFrameWork/blob/master/Main.xaml)
 - [UiPath · Hướng dẫn triển khai Queue và DataTable](https://github.com/UiPath/skills/blob/main/skills/uipath-rpa/references/reframework-guide.md)

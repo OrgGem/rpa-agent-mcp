@@ -2,22 +2,23 @@
 
 ## Locate the tool
 
-Use the `uipath-workflow/` directory. Keep `tools`, `lab` and `SelectorProbe` together. The 1.1 package only has native XAML checks. Earlier scripts and report schema v1 are not interchangeable with v2. For unrelated projects do not assume the bundled test suite exercises their workflows. For other Studio releases obtain a matching profile before executing.
+Use the `uipath-workflow/` directory. Keep `tools`, `lab`, `SelectorProbe` and `SelectorProbe24` together. Check the `selector-verification/v1` build record separately from `selector-probe/v2` activity evidence. Use matching scripts and reports from the same release. For unrelated projects do not assume the bundled test suite exercises their workflows. For other Studio releases obtain a matching profile before executing.
 
 ## Windows commands
 
-Run from `uipath-workflow/`. Default Studio installation paths and PATH are searched. Pass `-StudioDir` when needed. For MCP environment variables and Codex setup, see [the module README](../../../../README.md). Use these as alternative invocations.
+Run from `uipath-workflow/`. Default Studio installation paths and PATH are searched. Pass `-StudioDir` when needed. For MCP environment variables and Codex setup, see [the module README](../../../../README.md). Direct PowerShell scripts default to `web23` (Studio 2023.10) independently of MCP. Use `-WebProfile web24` for [Studio 2024.10](../../../../UIPATH-2024.md). The older verification wrappers use web23. Set `$web` once, then select the command for the requested scope. Full performs local form actions.
 
 ```powershell
-.\tools\Invoke-Verification.ps1 -Mode Static
-.\tools\Invoke-Verification.ps1 -Mode Build -StudioDir 'C:\Program Files\UiPath\Studio'
-.\tools\Invoke-Verification.ps1 -Mode ReadOnly
-.\tools\Invoke-Verification.ps1 -Mode Full
-.\tools\Invoke-Verification.ps1 -Mode Full -CliPath 'C:\Tools\UiPathCLI\tools\uipcli.exe'
-.\tests\Test-Evidence.ps1
+$web = 'web24'  # Use 'web23' for Studio 2023.10
+.\tools\Invoke-Verification.ps1 -Mode Static -WebProfile $web
+.\tools\Invoke-Verification.ps1 -Mode Build -WebProfile $web -StudioDir 'C:\Program Files\UiPath\Studio'
+.\tools\Invoke-Verification.ps1 -Mode ReadOnly -WebProfile $web
+.\tools\Invoke-Verification.ps1 -Mode Full -WebProfile $web
+.\tools\Invoke-Verification.ps1 -Mode Full -WebProfile $web -CliPath 'C:\Tools\UiPathCLI\tools\uipcli.exe'
+.\tests\Test-Evidence.ps1 -WebProfile $web
 ```
 
-The optional CliPath must point to UiPath.CLI.Windows 23.10. It adds package analyze and uses package pack in place of Studio publish. Studio command-line analysis still runs. CLI pack and analyze alone do not perform Studio Validate Project. All packages and reports are local. `-ResultsDir` changes the output root. `-TimeoutSeconds` applies per process. PowerShell is only the launcher, local fixture server and evidence auditor. All browser automation must run through UiPath.
+`Test-Evidence.ps1` checks synthetic reports only. The optional CliPath must point to UiPath.CLI.Windows 23.10 for web23 or 24.10 for web24. It adds package analyze and uses package pack in place of Studio publish. Studio command-line analysis still runs. CLI pack and analyze alone do not perform Studio Validate Project. All packages and reports are local. `-ResultsDir` changes the output root. `-TimeoutSeconds` applies per process. PowerShell is only the launcher, local fixture server and evidence auditor. All browser automation must run through UiPath.
 
 For direct troubleshooting, the command forms are below. Prefer the wrapper for reproducible tests. Select only a trusted freshly published local package. Use a new 32-character lowercase hexadecimal suite ID. Do not run a Windows project directly via --file project.json or --file Main.xaml.
 
@@ -26,7 +27,7 @@ $sid = [guid]::NewGuid().ToString('N')
 $start = [datetime]::UtcNow
 & $robot execute --file $package --entry RunSuite.xaml --input "{'in_SuiteId':'$sid','in_Exercise':false}"
 if ($LASTEXITCODE -ne 0) { throw 'Robot failed' }
-.\tools\Assert-Suite.ps1 -SuiteId $sid -StartedUtc $start
+.\tools\Assert-Suite.ps1 -SuiteId $sid -StartedUtc $start -WebProfile $web
 ```
 
 Start the supplied Start-Lab.cmd for direct lab runs. Use the same account and TEMP as Robot. Assert-Suite validates the original TEMP paths and timestamps. Archived files are copies and may not replay at other paths. For action suites set in_Exercise true and pass -Exercise to the auditor. Never edit timestamps, IDs, checks or selector fields to force acceptance.
@@ -43,7 +44,7 @@ For user-specified Edge tabs, invoke SelectorProbe.xaml in Studio or as a workfl
 
 ## Interpret evidence
 
-Check the expected run directory and `verification.json`, including source hashes, tool versions, exits, package hash, stages and suite IDs. Where accessible, recompute the package hash and compare the source hash map. Inspect the summary and linked case reports inside the matched run. Reject stale evidence, reused IDs, wrong click counts, mismatched content and hidden errors. Report only the first actionable cause. Never equate static or synthetic checks with live execution.
+Check the expected run directory and `verification.json`, including the matching `webProfile`, source hashes, tool versions, exits, package hash, stages and suite IDs. Where accessible, recompute the package hash and compare the source hash map. Inspect the summary and linked case reports inside the matched run. Reject stale evidence, reused IDs, wrong click counts, mismatched content and hidden errors. Report only the first actionable cause. Never equate static or synthetic checks with live execution.
 
 - STATIC_OK, BUILD_OK and READ_ONLY_OK identify partial scopes. Only FULL_PASS covers both Robot suites. It does not prove a clean new browser profile or a successful third-party deployment.
 - BLOCKED indicates a prerequisite is unavailable. FAILED means a check failed. INCONCLUSIVE means a timeout. A client timeout is not proof the service stopped. Check Assistant or authorized job monitoring. Use -ConfirmedIdle only after confirming no prior job remains. Never retry a potentially mutating job blindly.

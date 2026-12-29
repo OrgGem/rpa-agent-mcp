@@ -1,0 +1,655 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Activity xmlns:j="clr-namespace:Newtonsoft.Json.Linq;assembly=Newtonsoft.Json" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="RunSuite" mc:Ignorable="sap2010" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1">
+  <x:Members>
+    <x:Property Name="in_SuiteId" Type="InArgument(x:String)"/>
+    <x:Property Name="in_Exercise" Type="InArgument(x:Boolean)"/>
+    <x:Property Name="out_Passed" Type="OutArgument(x:Boolean)"/>
+    <x:Property Name="out_ReportPath" Type="OutArgument(x:String)"/>
+    <x:Property Name="out_ResultJson" Type="OutArgument(x:String)"/>
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Text</x:String>
+      <x:String>System.Text.RegularExpressions</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>Newtonsoft.Json</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.Primitives</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Linq.Expressions</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>System.Runtime.Extensions</AssemblyReference>
+      <AssemblyReference>System.Collections.NonGeneric</AssemblyReference>
+      <AssemblyReference>System.Text.RegularExpressions</AssemblyReference>
+      <AssemblyReference>System.IO.FileSystem</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationCore</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+      <AssemblyReference>UiPath.Interop</AssemblyReference>
+      <AssemblyReference>Newtonsoft.Json</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="RunSuite | web24" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable Name="suiteId" x:TypeArguments="x:String"/>
+      <Variable Name="suitePath" x:TypeArguments="x:String"/>
+      <Variable Name="caseId" x:TypeArguments="x:String"/>
+      <Variable Name="modeKey" x:TypeArguments="x:String"/>
+      <Variable Name="orderCode" x:TypeArguments="x:String"/>
+      <Variable Name="expectedState" x:TypeArguments="x:String"/>
+      <Variable Name="expectedText" x:TypeArguments="x:String"/>
+      <Variable Name="actualText" x:TypeArguments="x:String"/>
+      <Variable Name="probeExpected" x:TypeArguments="x:String"/>
+      <Variable Name="probePath" x:TypeArguments="x:String"/>
+      <Variable Name="probeJson" x:TypeArguments="x:String"/>
+      <Variable Name="probeState" x:TypeArguments="x:String"/>
+      <Variable Name="failure" x:TypeArguments="x:String"/>
+      <Variable Name="errorType" x:TypeArguments="x:String"/>
+      <Variable Name="stepName" x:TypeArguments="x:String"/>
+      <Variable Name="summaryJson" x:TypeArguments="x:String"/>
+      <Variable Name="planned" x:TypeArguments="x:Int32"/>
+      <Variable Name="completed" x:TypeArguments="x:Int32"/>
+      <Variable Name="passedCount" x:TypeArguments="x:Int32"/>
+      <Variable Name="expectedClicks" x:TypeArguments="x:Int32"/>
+      <Variable Name="expectedLast" x:TypeArguments="x:Int32"/>
+      <Variable Name="expectedRows" x:TypeArguments="x:Int32"/>
+      <Variable Name="passed" x:TypeArguments="x:Boolean"/>
+      <Variable Name="negative" x:TypeArguments="x:Boolean"/>
+      <Variable Name="shouldClick" x:TypeArguments="x:Boolean"/>
+      <Variable Name="probeVerified" x:TypeArguments="x:Boolean"/>
+      <Variable Name="results" x:TypeArguments="scg:List(x:Object)"/>
+      <Variable Name="data" x:TypeArguments="j:JObject"/>
+    </Sequence.Variables>
+    <Assign DisplayName="Set suiteId" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[suiteId]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_SuiteId),Guid.NewGuid().ToString("N"),in_SuiteId)]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <If Condition="[Not System.Text.RegularExpressions.Regex.IsMatch(suiteId,&quot;\A[a-f0-9]{32}\z&quot;)]" DisplayName="Reject malformed suite IDs">
+      <If.Then>
+        <Throw Exception="[New System.ArgumentException(&quot;INVALID_SUITE_ID&quot;)]" DisplayName="Refuse invalid output path"/>
+      </If.Then>
+    </If>
+    <Assign DisplayName="Set suitePath" sap2010:WorkflowViewState.IdRef="Assign_2">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[suitePath]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[System.IO.Path.Combine(System.IO.Path.GetTempPath(),"SelectorProbe-suite-" &amp; suiteId &amp; ".json")]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <If Condition="[System.IO.File.Exists(suitePath)]" DisplayName="Reject reused suite IDs">
+      <If.Then>
+        <Throw Exception="[New System.InvalidOperationException(&quot;SUITE_ID_EXISTS&quot;)]" DisplayName="Preserve previous report"/>
+      </If.Then>
+    </If>
+    <Assign DisplayName="Set results" sap2010:WorkflowViewState.IdRef="Assign_3">
+      <Assign.To>
+        <OutArgument x:TypeArguments="scg:List(x:Object)">[results]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="scg:List(x:Object)">[New List(Of Object)()]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Select read-only or action suite" sap2010:WorkflowViewState.IdRef="Assign_4">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:Int32">[planned]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:Int32">[If(in_Exercise,9,7)]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <TryCatch DisplayName="Stop at the first unexpected result" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+      <TryCatch.Try>
+        <Sequence DisplayName="Run the native cases in order" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <ForEach Values="[If(in_Exercise,New String() {&quot;normal|TEST-104&quot;,&quot;swapped|TEST-104&quot;,&quot;duplicate|TEST-104&quot;,&quot;missing|TEST-104&quot;,&quot;wrongroot|TEST-104&quot;,&quot;slow|TEST-104&quot;,&quot;iframe|TEST-104&quot;,&quot;normal|TEST-105&quot;,&quot;normal|TEST-404&quot;},New String() {&quot;normal|TEST-104&quot;,&quot;swapped|TEST-104&quot;,&quot;duplicate|TEST-104&quot;,&quot;missing|TEST-104&quot;,&quot;wrongroot|TEST-104&quot;,&quot;slow|TEST-104&quot;,&quot;iframe|TEST-104&quot;})]" DisplayName="No retries after an unexpected outcome" sap2010:WorkflowViewState.IdRef="ForEach_1" x:TypeArguments="x:String">
+            <ForEach.Body>
+              <ActivityAction x:TypeArguments="x:String">
+                <ActivityAction.Argument>
+                  <DelegateInArgument Name="caseSpec" x:TypeArguments="x:String"/>
+                </ActivityAction.Argument>
+                <Sequence DisplayName="No retries after an unexpected outcome · body" sap2010:WorkflowViewState.IdRef="Sequence_3">
+                  <Assign DisplayName="Choose an independent job ID" sap2010:WorkflowViewState.IdRef="Assign_5">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[caseId]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[Guid.NewGuid().ToString("N")]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set modeKey" sap2010:WorkflowViewState.IdRef="Assign_6">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[modeKey]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[caseSpec.Split("|"c)(0)]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set orderCode" sap2010:WorkflowViewState.IdRef="Assign_7">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[orderCode]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[caseSpec.Split("|"c)(1)]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set negative" sap2010:WorkflowViewState.IdRef="Assign_8">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Boolean">[negative]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Boolean">[New String() {"duplicate","missing","wrongroot"}.Contains(modeKey)]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set shouldClick" sap2010:WorkflowViewState.IdRef="Assign_9">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Boolean">[shouldClick]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Boolean">[in_Exercise AndAlso Not negative]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Determine the independent state oracle" sap2010:WorkflowViewState.IdRef="Assign_10">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[expectedState]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[If(modeKey="duplicate","AMBIGUOUS",If(modeKey="missing","NOT_FOUND",If(modeKey="wrongroot","ROOT_NOT_FOUND",If(shouldClick,"SMOKE_OK","VERIFIED"))))]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Determine the expected business result" sap2010:WorkflowViewState.IdRef="Assign_11">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[expectedText]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[If(shouldClick,orderCode &amp; " | " &amp; If(orderCode="TEST-104","Đã giao",If(orderCode="TEST-105","Đang xử lý","Không có bản ghi")),If(negative,String.Empty,"Sẵn sàng"))]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set expectedClicks" sap2010:WorkflowViewState.IdRef="Assign_12">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[expectedClicks]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[If(shouldClick,1,0)]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set expectedLast" sap2010:WorkflowViewState.IdRef="Assign_13">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[expectedLast]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[If(modeKey="duplicate",2,If(negative,0,1))]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set expectedRows" sap2010:WorkflowViewState.IdRef="Assign_14">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[expectedRows]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[If(modeKey="wrongroot",0,If(negative,2,9))]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set actualText" sap2010:WorkflowViewState.IdRef="Assign_15">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[actualText]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[String.Empty]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set probeExpected" sap2010:WorkflowViewState.IdRef="Assign_16">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[probeExpected]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[String.Empty]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set probePath" sap2010:WorkflowViewState.IdRef="Assign_17">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[probePath]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[String.Empty]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set probeJson" sap2010:WorkflowViewState.IdRef="Assign_18">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[probeJson]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[String.Empty]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set probeState" sap2010:WorkflowViewState.IdRef="Assign_19">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[probeState]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">[String.Empty]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set probeVerified" sap2010:WorkflowViewState.IdRef="Assign_20">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Boolean">[probeVerified]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Boolean">[False]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set stepName" sap2010:WorkflowViewState.IdRef="Assign_21">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[stepName]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">["invoke"]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <WriteLine Text="[&quot;SelectorProbe | &quot; &amp; caseSpec &amp; &quot; | &quot; &amp; caseId]" DisplayName="Show current lab case" sap2010:WorkflowViewState.IdRef="WriteLine_1"/>
+                  <ui:InvokeWorkflowFile WorkflowFileName="SelectorProbe.xaml" UnSafe="False" ContinueOnError="False" LogEntry="No" LogExit="No" DisplayName="Run SelectorProbe once" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_1">
+                    <ui:InvokeWorkflowFile.Arguments>
+                      <InArgument x:Key="in_Mode" x:TypeArguments="x:String">[modeKey]</InArgument>
+                      <InArgument x:Key="in_RunId" x:TypeArguments="x:String">[caseId]</InArgument>
+                      <InArgument x:Key="in_Exercise" x:TypeArguments="x:Boolean">[in_Exercise]</InArgument>
+                      <InArgument x:Key="in_OrderCode" x:TypeArguments="x:String">[orderCode]</InArgument>
+                      <OutArgument x:Key="out_State" x:TypeArguments="x:String">[probeState]</OutArgument>
+                      <OutArgument x:Key="out_ReportPath" x:TypeArguments="x:String">[probePath]</OutArgument>
+                      <OutArgument x:Key="out_ResultJson" x:TypeArguments="x:String">[probeJson]</OutArgument>
+                      <OutArgument x:Key="out_Verified" x:TypeArguments="x:Boolean">[probeVerified]</OutArgument>
+                      <OutArgument x:Key="out_Actual" x:TypeArguments="x:String">[actualText]</OutArgument>
+                      <OutArgument x:Key="out_Expected" x:TypeArguments="x:String">[probeExpected]</OutArgument>
+                    </ui:InvokeWorkflowFile.Arguments>
+                  </ui:InvokeWorkflowFile>
+                  <Assign DisplayName="Set stepName" sap2010:WorkflowViewState.IdRef="Assign_22">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[stepName]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">["outputs"]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <If Condition="[Not (probeState=expectedState AndAlso probeVerified=(Not negative))]" DisplayName="Stop if unexpected probe status or verification flag" sap2010:WorkflowViewState.IdRef="If_1">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if unexpected probe status or verification flag · yes" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_23">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["unexpected probe status or verification flag"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_1"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Not String.IsNullOrWhiteSpace(probePath) AndAlso System.IO.File.Exists(probePath) AndAlso System.IO.Path.GetFileName(probePath)=&quot;SelectorProbe-&quot; &amp; caseId &amp; &quot;.json&quot;)]" DisplayName="Stop if missing or stale case report" sap2010:WorkflowViewState.IdRef="If_2">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if missing or stale case report · yes" sap2010:WorkflowViewState.IdRef="Sequence_5">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_24">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["missing or stale case report"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_2"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Not String.IsNullOrWhiteSpace(probeJson) AndAlso String.Equals(System.IO.File.ReadAllText(probePath),probeJson,StringComparison.Ordinal))]" DisplayName="Stop if returned and persisted evidence differ" sap2010:WorkflowViewState.IdRef="If_3">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if returned and persisted evidence differ · yes" sap2010:WorkflowViewState.IdRef="Sequence_6">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_25">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["returned and persisted evidence differ"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_3"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <Assign DisplayName="Set stepName" sap2010:WorkflowViewState.IdRef="Assign_26">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[stepName]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">["parse evidence"]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set data" sap2010:WorkflowViewState.IdRef="Assign_27">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="j:JObject">[data]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="j:JObject">[Newtonsoft.Json.Linq.JObject.Parse(probeJson)]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set stepName" sap2010:WorkflowViewState.IdRef="Assign_28">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:String">[stepName]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:String">["assert report"]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <If Condition="[Not (Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;schema&quot;),Newtonsoft.Json.Linq.JToken.FromObject(&quot;selector-probe/v2&quot;)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;mode&quot;),Newtonsoft.Json.Linq.JToken.FromObject(modeKey)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;jobId&quot;),Newtonsoft.Json.Linq.JToken.FromObject(caseId)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;state&quot;),Newtonsoft.Json.Linq.JToken.FromObject(expectedState)))]" DisplayName="Stop if case identity does not match" sap2010:WorkflowViewState.IdRef="If_4">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if case identity does not match · yes" sap2010:WorkflowViewState.IdRef="Sequence_7">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_29">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["case identity does not match"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_4"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;readOnly&quot;),Newtonsoft.Json.Linq.JToken.FromObject(Not in_Exercise)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;clickAttempted&quot;),Newtonsoft.Json.Linq.JToken.FromObject(shouldClick)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;ordersClicks&quot;),Newtonsoft.Json.Linq.JToken.FromObject(expectedClicks)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;controlClicks&quot;),Newtonsoft.Json.Linq.JToken.FromObject(0)))]" DisplayName="Stop if unexpected action or click count" sap2010:WorkflowViewState.IdRef="If_5">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if unexpected action or click count · yes" sap2010:WorkflowViewState.IdRef="Sequence_8">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_30">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["unexpected action or click count"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_5"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;passesCompleted&quot;),Newtonsoft.Json.Linq.JToken.FromObject(If(negative,0,3))) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;lastMatchCount&quot;),Newtonsoft.Json.Linq.JToken.FromObject(expectedLast)))]" DisplayName="Stop if incorrect pass or match count" sap2010:WorkflowViewState.IdRef="If_6">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if incorrect pass or match count · yes" sap2010:WorkflowViewState.IdRef="Sequence_9">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_31">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["incorrect pass or match count"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_6"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (TypeOf data(&quot;observations&quot;) Is Newtonsoft.Json.Linq.JArray AndAlso DirectCast(data(&quot;observations&quot;),Newtonsoft.Json.Linq.JArray).Count=expectedRows)]" DisplayName="Stop if incomplete observations" sap2010:WorkflowViewState.IdRef="If_7">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if incomplete observations · yes" sap2010:WorkflowViewState.IdRef="Sequence_10">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_32">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["incomplete observations"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_7"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;verified&quot;),Newtonsoft.Json.Linq.JToken.FromObject(Not negative)) AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;verifiedField&quot;),Newtonsoft.Json.Linq.JToken.FromObject(&quot;selector&quot;)))]" DisplayName="Stop if conflicting verification flag" sap2010:WorkflowViewState.IdRef="If_8">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if conflicting verification flag · yes" sap2010:WorkflowViewState.IdRef="Sequence_11">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_33">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["conflicting verification flag"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_8"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (TypeOf data(&quot;checks&quot;) Is Newtonsoft.Json.Linq.JArray AndAlso DirectCast(data(&quot;checks&quot;),Newtonsoft.Json.Linq.JArray).Count=If(negative,0,If(shouldClick,6,3)))]" DisplayName="Stop if incomplete activity checks" sap2010:WorkflowViewState.IdRef="If_9">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if incomplete activity checks · yes" sap2010:WorkflowViewState.IdRef="Sequence_12">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_34">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["incomplete activity checks"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_9"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (DirectCast(data(&quot;checks&quot;),Newtonsoft.Json.Linq.JArray).All(Function(item As Newtonsoft.Json.Linq.JToken) Newtonsoft.Json.Linq.JToken.DeepEquals(item(&quot;passed&quot;),Newtonsoft.Json.Linq.JToken.FromObject(True)) AndAlso item(&quot;reason&quot;).ToString()=&quot;PASS&quot; AndAlso item(&quot;actual&quot;).ToString()=item(&quot;expected&quot;).ToString()))]" DisplayName="Stop if activity evidence is inconsistent" sap2010:WorkflowViewState.IdRef="If_10">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if activity evidence is inconsistent · yes" sap2010:WorkflowViewState.IdRef="Sequence_13">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_35">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["activity evidence is inconsistent"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_10"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (TypeOf data(&quot;candidates&quot;) Is Newtonsoft.Json.Linq.JArray AndAlso DirectCast(data(&quot;candidates&quot;),Newtonsoft.Json.Linq.JArray).Count=If(modeKey=&quot;duplicate&quot;,2,0))]" DisplayName="Stop if candidate list does not match the lab" sap2010:WorkflowViewState.IdRef="If_11">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if candidate list does not match the lab · yes" sap2010:WorkflowViewState.IdRef="Sequence_14">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_36">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["candidate list does not match the lab"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_11"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (negative OrElse DirectCast(data(&quot;observations&quot;),Newtonsoft.Json.Linq.JArray).All(Function(row As Newtonsoft.Json.Linq.JToken) Newtonsoft.Json.Linq.JToken.DeepEquals(row(&quot;verified&quot;),Newtonsoft.Json.Linq.JToken.FromObject(True)) AndAlso row(&quot;matchCount&quot;).ToString()=&quot;1&quot; AndAlso Not String.IsNullOrWhiteSpace(row(&quot;nativeSelector&quot;).ToString()) AndAlso Not String.IsNullOrWhiteSpace(row(&quot;selector&quot;).ToString()) AndAlso Not String.IsNullOrWhiteSpace(row(&quot;currentId&quot;).ToString()) AndAlso row(&quot;currentId&quot;).ToString()=row(&quot;resolvedId&quot;).ToString()))]" DisplayName="Stop if missing native selector or target identity mismatch" sap2010:WorkflowViewState.IdRef="If_12">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if missing native selector or target identity mismatch · yes" sap2010:WorkflowViewState.IdRef="Sequence_15">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_37">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["missing native selector or target identity mismatch"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_12"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (Not shouldClick OrElse (data(&quot;checks&quot;)(3)(&quot;activity&quot;).ToString()=&quot;TypeInto&quot; AndAlso data(&quot;checks&quot;)(3)(&quot;actual&quot;).ToString()=orderCode AndAlso data(&quot;checks&quot;)(4)(&quot;activity&quot;).ToString()=&quot;Click&quot; AndAlso data(&quot;checks&quot;)(4)(&quot;actual&quot;).ToString()=&quot;1&quot; AndAlso data(&quot;checks&quot;)(5)(&quot;activity&quot;).ToString()=&quot;GetText&quot; AndAlso data(&quot;checks&quot;)(5)(&quot;actual&quot;).ToString()=expectedText))]" DisplayName="Stop if missing or incorrect activity result" sap2010:WorkflowViewState.IdRef="If_13">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if missing or incorrect activity result · yes" sap2010:WorkflowViewState.IdRef="Sequence_16">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_38">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["missing or incorrect activity result"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_13"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <If Condition="[Not (If(Not negative,actualText=expectedText AndAlso probeExpected=expectedText AndAlso Newtonsoft.Json.Linq.JToken.DeepEquals(data(&quot;result&quot;),Newtonsoft.Json.Linq.JToken.FromObject(expectedText)),String.IsNullOrEmpty(actualText) AndAlso data(&quot;result&quot;) IsNot Nothing AndAlso String.IsNullOrEmpty(data(&quot;result&quot;).ToString())))]" DisplayName="Stop if wrong business result" sap2010:WorkflowViewState.IdRef="If_14">
+                    <If.Then>
+                      <Sequence DisplayName="Stop if wrong business result · yes" sap2010:WorkflowViewState.IdRef="Sequence_17">
+                        <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_39">
+                          <Assign.To>
+                            <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                          </Assign.To>
+                          <Assign.Value>
+                            <InArgument x:TypeArguments="x:String">["wrong business result"]</InArgument>
+                          </Assign.Value>
+                        </Assign>
+                        <Throw Exception="[New System.InvalidOperationException(failure)]" DisplayName="Stop further probe invocations" sap2010:WorkflowViewState.IdRef="Throw_14"/>
+                      </Sequence>
+                    </If.Then>
+                  </If>
+                  <AddToCollection Collection="[results]" Item="[New Dictionary(Of String,Object) From {{&quot;jobId&quot;,caseId}, {&quot;mode&quot;,modeKey}, {&quot;code&quot;,orderCode}, {&quot;expectedState&quot;,expectedState}, {&quot;state&quot;,probeState}, {&quot;expected&quot;,expectedText}, {&quot;actual&quot;,actualText}, {&quot;verified&quot;,probeVerified}, {&quot;reportPath&quot;,probePath}, {&quot;passed&quot;,True}}]" DisplayName="Save case result" sap2010:WorkflowViewState.IdRef="AddToCollection_1" x:TypeArguments="x:Object"/>
+                  <Assign DisplayName="Set completed" sap2010:WorkflowViewState.IdRef="Assign_40">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[completed]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[completed+1]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                  <Assign DisplayName="Set passedCount" sap2010:WorkflowViewState.IdRef="Assign_41">
+                    <Assign.To>
+                      <OutArgument x:TypeArguments="x:Int32">[passedCount]</OutArgument>
+                    </Assign.To>
+                    <Assign.Value>
+                      <InArgument x:TypeArguments="x:Int32">[passedCount+1]</InArgument>
+                    </Assign.Value>
+                  </Assign>
+                </Sequence>
+              </ActivityAction>
+            </ForEach.Body>
+          </ForEach>
+          <Assign DisplayName="Set passed" sap2010:WorkflowViewState.IdRef="Assign_42">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:Boolean">[passed]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:Boolean">[passedCount=planned]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Set stepName" sap2010:WorkflowViewState.IdRef="Assign_43">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[stepName]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">["finished"]</InArgument>
+            </Assign.Value>
+          </Assign>
+        </Sequence>
+      </TryCatch.Try>
+      <TryCatch.Catches>
+        <Catch x:TypeArguments="s:Exception">
+          <ActivityAction x:TypeArguments="s:Exception">
+            <ActivityAction.Argument>
+              <DelegateInArgument Name="suiteError" x:TypeArguments="s:Exception"/>
+            </ActivityAction.Argument>
+            <Sequence DisplayName="Preserve outcome and stop without retrying" sap2010:WorkflowViewState.IdRef="Sequence_18">
+              <Assign DisplayName="Set errorType" sap2010:WorkflowViewState.IdRef="Assign_44">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[errorType]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[suiteError.GetType().FullName]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <Assign DisplayName="Set failure" sap2010:WorkflowViewState.IdRef="Assign_45">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[failure]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[If(String.IsNullOrEmpty(failure),"Exception during " &amp; stepName,failure)]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <Assign DisplayName="Set passed" sap2010:WorkflowViewState.IdRef="Assign_46">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:Boolean">[passed]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:Boolean">[False]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <Assign DisplayName="Recover expected job path on invocation error" sap2010:WorkflowViewState.IdRef="Assign_47">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[probePath]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[If(String.IsNullOrEmpty(probePath),System.IO.Path.Combine(System.IO.Path.GetTempPath(),"SelectorProbe-" &amp; caseId &amp; ".json"),probePath)]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <AddToCollection Collection="[results]" Item="[New Dictionary(Of String,Object) From {{&quot;jobId&quot;,caseId}, {&quot;mode&quot;,modeKey}, {&quot;code&quot;,orderCode}, {&quot;expectedState&quot;,expectedState}, {&quot;state&quot;,probeState}, {&quot;expected&quot;,expectedText}, {&quot;actual&quot;,actualText}, {&quot;verified&quot;,probeVerified}, {&quot;reportPath&quot;,probePath}, {&quot;passed&quot;,False}}]" DisplayName="Save case result" sap2010:WorkflowViewState.IdRef="AddToCollection_2" x:TypeArguments="x:Object"/>
+              <Assign DisplayName="Set completed" sap2010:WorkflowViewState.IdRef="Assign_48">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:Int32">[completed]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:Int32">[completed+1]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </Sequence>
+          </ActivityAction>
+        </Catch>
+      </TryCatch.Catches>
+    </TryCatch>
+    <Assign DisplayName="Serialize suite evidence" sap2010:WorkflowViewState.IdRef="Assign_49">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[summaryJson]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[Newtonsoft.Json.JsonConvert.SerializeObject(New Dictionary(Of String,Object) From {{"schema","selector-suite/v1"}, {"suiteId",suiteId}, {"utc",DateTime.UtcNow.ToString("o")}, {"exercise",in_Exercise}, {"passed",passed}, {"planned",planned}, {"completed",completed}, {"passedCount",passedCount}, {"step",stepName}, {"failure",failure}, {"errorType",errorType}, {"cases",results}}, Newtonsoft.Json.Formatting.Indented)]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <ui:WriteTextFile FileName="[suitePath]" Text="[summaryJson]" Encoding="utf-8" DisplayName="Write a new local suite summary" sap2010:WorkflowViewState.IdRef="WriteTextFile_1"/>
+    <Assign DisplayName="Set out_Passed" sap2010:WorkflowViewState.IdRef="Assign_50">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:Boolean">[out_Passed]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:Boolean">[passed]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Set out_ReportPath" sap2010:WorkflowViewState.IdRef="Assign_51">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[out_ReportPath]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[suitePath]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Set out_ResultJson" sap2010:WorkflowViewState.IdRef="Assign_52">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[out_ResultJson]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[summaryJson]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <WriteLine Text="[&quot;SelectorProbe suite | &quot; &amp; If(passed,&quot;PASS&quot;,&quot;FAIL&quot;) &amp; &quot; | &quot; &amp; passedCount.ToString() &amp; &quot;/&quot; &amp; planned.ToString() &amp; &quot; | &quot; &amp; suitePath]" DisplayName="Show verdict and evidence path" sap2010:WorkflowViewState.IdRef="WriteLine_2"/>
+  </Sequence>
+</Activity>

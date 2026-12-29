@@ -1,6 +1,6 @@
-# Design REFramework for Studio 2021.10–2023.10
+# Design REFramework for Studio 2021.10–2024.10
 
-Read [compatibility](compatibility.md) and REFRAMEWORK-DEPENDENCIES.md first. Use ref-2021 or ref-2022 for the two workbook examples. In historical templates, follow Framework/Process.xaml when invoked. Read REFramework-UiPath-2023.10.md in `uipath-workflow/` for the Vietnamese implementation guide. For a new production project start with Studio's Robotic Enterprise Framework template under the selected Windows/VB profile. If the user supplies a customized template, preserve its states, transition expressions, configuration file and version-specific bindings. Keep ref-demo as a small teaching example. It simulates apps and transaction counters and does not contact Orchestrator.
+Read [compatibility](compatibility.md) and REFRAMEWORK-DEPENDENCIES.md first. Use `ref-2021`, `ref-2022` or [ref-2024](../../../../studio-work/ref-2024/README.vi.md) for the workbook examples. In historical templates, follow Framework/Process.xaml when invoked. Read REFramework-UiPath-2023.10.md in `uipath-workflow/` for the Vietnamese implementation guide. For a new production project start with Studio's Robotic Enterprise Framework template under the selected Windows/VB profile. If the user supplies a customized template, preserve its states, transition expressions, configuration file and version-specific bindings. Keep ref-demo as a small teaching example. It simulates apps and transaction counters and does not contact Orchestrator.
 
 ## First model the transaction
 
@@ -31,6 +31,8 @@ Use an isolated adapter with synthetic scalar inputs to exercise Process.xaml or
 
 For ref-demo use examples/ref-batch.json. It contains OK, REJECT, TRANSIENT and FAIL. With one local retry the expected totals are two successes, one business rejection, one final technical failure and two retries. Four items cause six processing attempts. Verify cleanup=True. Also see examples/ref-empty.json, ref-order.json, ref-reject.json and ref-system.json. Use the actual execution stages described in business.md. Never run a live producer, queue consumer or a production write as part of an unapproved test.
 
+For `ref-2024` inspect `Framework/InitAllSettings.xaml` and `Data/Config.xlsx`. Validate the `Settings` sheet with [ref-config-2024.json](../../../../examples/ref-config-2024.json) before [ref-batch-2024.json](../../../../examples/ref-batch-2024.json). The expected queue name is `Orders_QA` and the retry limit is 1. The batch expects `success=2|business=1|system=1|retries=2|cleanup=True`. This sample simulates transactions locally. Its sample Robot policy covers only `Process.xaml`. Verify the other targets separately when authorized.
+
 ## Sources
 
-[Studio 2023.10 template](https://docs.uipath.com/studio/standalone/2023.10/user-guide/robotic-enterprise-framework) · [UiPath framework example](https://github.com/UiPath/ReFrameWork) · [UiPath transaction guide](https://github.com/UiPath/skills/blob/main/skills/uipath-rpa/references/reframework-guide.md) · [Orchestrator 2023.10 exceptions](https://docs.uipath.com/orchestrator/standalone/2023.10/user-guide/business-exception-vs-application-exception)
+[Studio 2024.10 template](https://docs.uipath.com/studio/standalone/2024.10/user-guide/robotic-enterprise-framework) · [Studio 2023.10 template](https://docs.uipath.com/studio/standalone/2023.10/user-guide/robotic-enterprise-framework) · [UiPath framework example](https://github.com/UiPath/ReFrameWork) · [UiPath transaction guide](https://github.com/UiPath/skills/blob/main/skills/uipath-rpa/references/reframework-guide.md) · [Orchestrator 2023.10 exceptions](https://docs.uipath.com/orchestrator/standalone/2023.10/user-guide/business-exception-vs-application-exception)

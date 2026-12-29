@@ -1,0 +1,189 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="VerifyResult" mc:Ignorable="sap2010" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1">
+  <x:Members>
+    <x:Property Name="in_Activity" Type="InArgument(x:String)"/>
+    <x:Property Name="in_Expected" Type="InArgument(x:String)"/>
+    <x:Property Name="in_Actual" Type="InArgument(x:String)"/>
+    <x:Property Name="in_MatchCount" Type="InArgument(x:Int32)"/>
+    <x:Property Name="in_IdentityOk" Type="InArgument(x:Boolean)"/>
+    <x:Property Name="in_OrdersClicks" Type="InArgument(x:Int32)"/>
+    <x:Property Name="in_ControlClicks" Type="InArgument(x:Int32)"/>
+    <x:Property Name="in_ExpectedClicks" Type="InArgument(x:Int32)"/>
+    <x:Property Name="out_Passed" Type="OutArgument(x:Boolean)"/>
+    <x:Property Name="out_Reason" Type="OutArgument(x:String)"/>
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Linq.Expressions</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>System.Runtime.Extensions</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="VerifyResult | check a single activity observation" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable Name="failureReason" x:TypeArguments="x:String"/>
+    </Sequence.Variables>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (Not String.Equals(in_Activity, &quot;GetText&quot;, StringComparison.Ordinal) AndAlso Not String.Equals(in_Activity, &quot;GetAttribute&quot;, StringComparison.Ordinal) AndAlso Not String.Equals(in_Activity, &quot;TypeInto&quot;, StringComparison.Ordinal) AndAlso Not String.Equals(in_Activity, &quot;Click&quot;, StringComparison.Ordinal))]" DisplayName="Check supported activity" sap2010:WorkflowViewState.IdRef="If_1">
+      <If.Then>
+        <Assign DisplayName="Record INVALID_ACTIVITY" sap2010:WorkflowViewState.IdRef="Assign_1">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["INVALID_ACTIVITY"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (in_MatchCount &lt; 0)]" DisplayName="Check match counter" sap2010:WorkflowViewState.IdRef="If_2">
+      <If.Then>
+        <Assign DisplayName="Record INVALID_COUNT" sap2010:WorkflowViewState.IdRef="Assign_2">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["INVALID_COUNT"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (in_MatchCount = 0)]" DisplayName="Require a match" sap2010:WorkflowViewState.IdRef="If_3">
+      <If.Then>
+        <Assign DisplayName="Record NOT_FOUND" sap2010:WorkflowViewState.IdRef="Assign_3">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["NOT_FOUND"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (in_MatchCount &gt; 1)]" DisplayName="Require a single match" sap2010:WorkflowViewState.IdRef="If_4">
+      <If.Then>
+        <Assign DisplayName="Record AMBIGUOUS" sap2010:WorkflowViewState.IdRef="Assign_4">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["AMBIGUOUS"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (Not in_IdentityOk)]" DisplayName="Confirm element identity" sap2010:WorkflowViewState.IdRef="If_5">
+      <If.Then>
+        <Assign DisplayName="Record IDENTITY_MISMATCH" sap2010:WorkflowViewState.IdRef="Assign_5">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["IDENTITY_MISMATCH"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (in_ExpectedClicks &lt; -1 OrElse in_ExpectedClicks &gt; 1 OrElse (in_Activity = &quot;Click&quot; AndAlso in_ExpectedClicks &lt;&gt; 1) OrElse (in_Activity = &quot;TypeInto&quot; AndAlso in_ExpectedClicks &lt;&gt; 0))]" DisplayName="Check the click budget for this activity" sap2010:WorkflowViewState.IdRef="If_6">
+      <If.Then>
+        <Assign DisplayName="Record INVALID_BUDGET" sap2010:WorkflowViewState.IdRef="Assign_6">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["INVALID_BUDGET"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (If(in_ExpectedClicks = -1, in_OrdersClicks &lt;&gt; -1 OrElse in_ControlClicks &lt;&gt; -1, in_OrdersClicks &lt; 0 OrElse in_ControlClicks &lt; 0))]" DisplayName="Require both lab counters or two -1 values for an external tab" sap2010:WorkflowViewState.IdRef="If_7">
+      <If.Then>
+        <Assign DisplayName="Record INVALID_COUNTERS" sap2010:WorkflowViewState.IdRef="Assign_7">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["INVALID_COUNTERS"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (in_ExpectedClicks &gt;= 0 AndAlso (in_OrdersClicks &lt;&gt; in_ExpectedClicks OrElse in_ControlClicks &lt;&gt; 0))]" DisplayName="Require the exact number of clicks in each area" sap2010:WorkflowViewState.IdRef="If_8">
+      <If.Then>
+        <Assign DisplayName="Record UNEXPECTED_CLICK" sap2010:WorkflowViewState.IdRef="Assign_8">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["UNEXPECTED_CLICK"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (String.IsNullOrWhiteSpace(in_Expected))]" DisplayName="Require an expected value" sap2010:WorkflowViewState.IdRef="If_9">
+      <If.Then>
+        <Assign DisplayName="Record MISSING_EXPECTED" sap2010:WorkflowViewState.IdRef="Assign_9">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["MISSING_EXPECTED"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (String.IsNullOrWhiteSpace(in_Actual))]" DisplayName="Require an observed value" sap2010:WorkflowViewState.IdRef="If_10">
+      <If.Then>
+        <Assign DisplayName="Record MISSING_ACTUAL" sap2010:WorkflowViewState.IdRef="Assign_10">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["MISSING_ACTUAL"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrEmpty(failureReason) AndAlso (Not String.Equals(in_Expected.Trim(), in_Actual.Trim(), StringComparison.Ordinal))]" DisplayName="Compare trimmed values exactly" sap2010:WorkflowViewState.IdRef="If_11">
+      <If.Then>
+        <Assign DisplayName="Record VALUE_MISMATCH" sap2010:WorkflowViewState.IdRef="Assign_11">
+          <Assign.To>
+            <OutArgument x:TypeArguments="x:String">[failureReason]</OutArgument>
+          </Assign.To>
+          <Assign.Value>
+            <InArgument x:TypeArguments="x:String">["VALUE_MISMATCH"]</InArgument>
+          </Assign.Value>
+        </Assign>
+      </If.Then>
+    </If>
+    <Assign DisplayName="Return the verdict" sap2010:WorkflowViewState.IdRef="Assign_12">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:Boolean">[out_Passed]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:Boolean">[String.IsNullOrEmpty(failureReason)]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Return the first failure or PASS" sap2010:WorkflowViewState.IdRef="Assign_13">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[out_Reason]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(String.IsNullOrEmpty(failureReason), "PASS", failureReason)]</InArgument>
+      </Assign.Value>
+    </Assign>
+  </Sequence>
+</Activity>

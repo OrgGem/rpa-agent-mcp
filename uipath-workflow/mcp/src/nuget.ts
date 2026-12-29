@@ -148,6 +148,88 @@ export const nuget: Record<string,{nuspecSha256:string; Windows?: DependencyGrou
     },
     "nuspecSha256": "6fdc72e2a523e8818b9ac3723952a00305b5c000700ff5b89d4d474c12b00c0c"
   },
+  "UiPath.Excel.Activities/2.23.5": {
+    "Legacy": {
+      "requires": {
+        "ClosedXML": "0.100.3",
+        "CsvHelper": "15.0.5",
+        "DocumentFormat.OpenXml": "2.16.0",
+        "Microsoft.VisualStudio.OLE.Interop": "16.7.30328.74",
+        "NPOI": "2.5.6",
+        "SharpZipLib": "1.4.2",
+        "System.Drawing.Common": "6.0.0",
+        "System.Formats.Asn1": "6.0.1",
+        "System.Net.Http": "4.3.4",
+        "System.Text.Encoding.CodePages": "4.5.1",
+        "System.Text.RegularExpressions": "4.3.1",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "ClosedXML": "0.100.3",
+        "CsvHelper": "15.0.5",
+        "DocumentFormat.OpenXml": "2.16.0",
+        "Microsoft.VisualStudio.OLE.Interop": "16.7.30328.74",
+        "NPOI": "2.5.6",
+        "SharpZipLib": "1.4.2",
+        "System.Drawing.Common": "6.0.0",
+        "System.Formats.Asn1": "6.0.1",
+        "System.Net.Http": "4.3.4",
+        "System.Text.Encoding.CodePages": "6.0.0",
+        "System.Text.RegularExpressions": "4.3.1",
+        "UiPath.CodedWorkflows": "24.10.0",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "d6ca33389e4c0625deb7b18fa6d7489c5acebedc55ee38189f6de6a82f763a6e"
+  },
+  "UiPath.Excel.Activities/2.24.4": {
+    "Legacy": {
+      "requires": {
+        "ClosedXML": "0.100.3",
+        "CsvHelper": "15.0.5",
+        "DocumentFormat.OpenXml": "2.16.0",
+        "NPOI": "2.5.6",
+        "SharpZipLib": "1.4.2",
+        "System.Drawing.Common": "6.0.0",
+        "System.Formats.Asn1": "6.0.1",
+        "System.IO.Packaging": "6.0.1",
+        "System.Net.Http": "4.3.4",
+        "System.Text.Encoding.CodePages": "4.5.1",
+        "System.Text.RegularExpressions": "4.3.1",
+        "UiPath.OfficeLibs": "1.0.0",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "ClosedXML": "0.100.3",
+        "CsvHelper": "15.0.5",
+        "DocumentFormat.OpenXml": "2.16.0",
+        "NPOI": "2.5.6",
+        "SharpZipLib": "1.4.2",
+        "System.Drawing.Common": "6.0.0",
+        "System.Formats.Asn1": "6.0.1",
+        "System.IO.Packaging": "6.0.1",
+        "System.Net.Http": "4.3.4",
+        "System.Text.Encoding.CodePages": "6.0.0",
+        "System.Text.RegularExpressions": "4.3.1",
+        "UiPath.CodedWorkflows": "24.10.1",
+        "UiPath.OfficeLibs": "1.0.0",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "5e2b184dd951b2315c6153ef78ebd76e94d72eebbcf8780c386aca955834ebc5"
+  },
   "UiPath.Mail.Activities/1.12.3": {
     "Legacy": {
       "requires": {
@@ -285,6 +367,60 @@ export const nuget: Record<string,{nuspecSha256:string; Windows?: DependencyGrou
       "tfm": "net6.0-windows7.0"
     },
     "nuspecSha256": "77bc9beae56cb863e94ac3f2ef5181711567a9334e3bcbc3fdf987390611d564"
+  },
+  "UiPath.Mail.Activities/1.24.2": {
+    "Legacy": {
+      "requires": {
+        "Google.Apis.Calendar.v3": "1.55.0.2554",
+        "Google.Apis.Gmail.v1": "1.55.0.2510",
+        "Google.Apis.PeopleService.v1": "1.55.0.2567",
+        "HtmlAgilityPack": "1.11.38",
+        "MailKit": "4.7.1.1",
+        "Microsoft.Exchange.WebServices": "2.2.0",
+        "Microsoft.Extensions.FileSystemGlobbing": "6.0.0",
+        "Microsoft.Identity.Client.Desktop": "4.35.1",
+        "Newtonsoft.Json": "13.0.1",
+        "System.ComponentModel.Annotations": "5.0.0",
+        "System.IdentityModel.Tokens.Jwt": "6.34.0",
+        "System.Linq.Async.Queryable": "5.0.0",
+        "System.ValueTuple": "4.5.0",
+        "UiPath.Activities.RuntimeGovernance": "1.1.6",
+        "UiPath.ConnectionClient": "2.0.4",
+        "UiPath.OfficeLibs": "1.0.0",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "Google.Apis.Calendar.v3": "1.55.0.2554",
+        "Google.Apis.Gmail.v1": "1.55.0.2510",
+        "Google.Apis.PeopleService.v1": "1.55.0.2567",
+        "HtmlAgilityPack": "1.11.38",
+        "MailKit": "4.7.1.1",
+        "Microsoft.Extensions.FileSystemGlobbing": "6.0.0",
+        "Microsoft.Graph": "4.11.0",
+        "Newtonsoft.Json": "13.0.1",
+        "System.Activities.ViewModels": "1.0.0-20240905.3",
+        "System.ComponentModel.Annotations": "5.0.0",
+        "System.Configuration.ConfigurationManager": "6.0.0",
+        "System.Data.DataSetExtensions": "4.6.0-preview3.19128.7",
+        "System.IdentityModel.Tokens.Jwt": "6.34.0",
+        "System.Linq.Async.Queryable": "5.0.0",
+        "System.Net.Http": "4.3.4",
+        "System.Security.Cryptography.ProtectedData": "6.0.0",
+        "System.ValueTuple": "4.5.0",
+        "UiPath.Activities.RuntimeGovernance": "1.1.6",
+        "UiPath.CodedWorkflows": "24.10.0",
+        "UiPath.ConnectionClient": "2.0.4",
+        "UiPath.OfficeLibs": "1.0.0",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "64ce8371c98a246429537324f39106dddf3e738ce1be54a9ba4b68979f1ab857"
   },
   "UiPath.System.Activities/21.10.3": {
     "Legacy": {
@@ -544,6 +680,99 @@ export const nuget: Record<string,{nuspecSha256:string; Windows?: DependencyGrou
     },
     "nuspecSha256": "f6eda6736c0ec03899b6d7ad128d2f0cf21cf8af0dc5dc5643b10f56ffda1873"
   },
+  "UiPath.System.Activities/24.10.4": {
+    "Legacy": {
+      "requires": {
+        "CsvHelper": "16.0.0",
+        "Microsoft.AspNet.SignalR.Client": "2.4.0",
+        "Microsoft.AspNetCore.SignalR.Client": "3.1.6",
+        "Microsoft.CSharp": "4.7.0",
+        "Microsoft.CodeAnalysis.CSharp": "4.0.1",
+        "Microsoft.CodeAnalysis.Common": "4.0.1",
+        "Microsoft.CodeAnalysis.VisualBasic": "4.0.1",
+        "Microsoft.Management.Infrastructure": "3.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Microsoft.VisualBasic": "10.3.0",
+        "Newtonsoft.Json": "13.0.1",
+        "SharpZipLib": "1.3.3",
+        "System.Management.Automation": "6.1.7601.17515",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.System.Activities.Runtime": "24.10.4",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "CsvHelper": "16.0.0",
+        "Microsoft.AspNet.SignalR.Client": "2.4.0",
+        "Microsoft.AspNetCore.SignalR.Client": "3.1.6",
+        "Microsoft.CSharp": "4.7.0",
+        "Microsoft.CodeAnalysis.CSharp": "4.5.0-2.22527.10",
+        "Microsoft.CodeAnalysis.Common": "4.5.0-2.22527.10",
+        "Microsoft.CodeAnalysis.VisualBasic": "4.5.0-2.22527.10",
+        "Microsoft.Management.Infrastructure": "3.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Microsoft.VisualBasic": "10.3.0",
+        "SharpZipLib": "1.3.3",
+        "System.Activities.ViewModels": "1.0.0-20240418.6",
+        "System.Management.Automation": "7.2.15",
+        "UiPath.CodedWorkflows": "24.10.0",
+        "UiPath.Platform": "24.10.3",
+        "UiPath.System.Activities.Runtime": "24.10.4",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "4a187147e8b99111a66be6258a89b95e378f25c3e1a29b348176b38852df8795"
+  },
+  "UiPath.System.Activities/24.10.7": {
+    "Legacy": {
+      "requires": {
+        "CsvHelper": "16.0.0",
+        "Microsoft.AspNet.SignalR.Client": "2.4.3",
+        "Microsoft.AspNetCore.SignalR.Client": "6.0.36",
+        "Microsoft.CSharp": "4.7.0",
+        "Microsoft.CodeAnalysis.CSharp": "4.0.1",
+        "Microsoft.CodeAnalysis.Common": "4.0.1",
+        "Microsoft.CodeAnalysis.VisualBasic": "4.0.1",
+        "Microsoft.Management.Infrastructure": "3.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Microsoft.VisualBasic": "10.3.0",
+        "Newtonsoft.Json": "13.0.3",
+        "SharpZipLib": "1.3.3",
+        "System.Management.Automation": "6.1.7601.17515",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.System.Activities.Runtime": "24.10.7",
+        "UiPath.Telemetry.Client": "2.3.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "CsvHelper": "16.0.0",
+        "Microsoft.AspNet.SignalR.Client": "2.4.3",
+        "Microsoft.AspNetCore.SignalR.Client": "6.0.36",
+        "Microsoft.CSharp": "4.7.0",
+        "Microsoft.CodeAnalysis.CSharp": "4.5.0-2.22527.10",
+        "Microsoft.CodeAnalysis.Common": "4.5.0-2.22527.10",
+        "Microsoft.CodeAnalysis.VisualBasic": "4.5.0-2.22527.10",
+        "Microsoft.Management.Infrastructure": "3.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Microsoft.VisualBasic": "10.3.0",
+        "SharpZipLib": "1.3.3",
+        "System.Activities.ViewModels": "1.0.0-20240905.3",
+        "System.Management.Automation": "7.2.24",
+        "UiPath.CodedWorkflows": "24.10.0",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.System.Activities.Runtime": "24.10.7",
+        "UiPath.Telemetry.Client": "2.3.3",
+        "net.adamec.lib.common.dmn.engine": "1.1.1"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "11c77efb3957269d99696b21c45c0e4bca80d198deebfcea284f6d5ed50b9a80"
+  },
   "UiPath.Testing.Activities/1.4.4": {
     "Legacy": {
       "requires": {
@@ -711,6 +940,68 @@ export const nuget: Record<string,{nuspecSha256:string; Windows?: DependencyGrou
     },
     "nuspecSha256": "3aa20954459a7fdb9edbc56798467ee4a6fa42744f12e47088450d4b3e4c7f6e"
   },
+  "UiPath.Testing.Activities/24.10.1": {
+    "Legacy": {
+      "requires": {
+        "AutoMapper": "9.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.21",
+        "Newtonsoft.Json": "13.0.1",
+        "System.Threading.Tasks.Extensions": "4.5.4",
+        "UiPath.Platform": "23.4.0",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "AutoMapper": "9.0.0",
+        "Microsoft.Rest.ClientRuntime": "2.3.21",
+        "Newtonsoft.Json": "13.0.1",
+        "System.Activities.ViewModels": "1.0.0-20240418.6",
+        "System.IO.Abstractions": "3.0.10",
+        "System.Runtime.Caching": "5.0.0",
+        "System.Threading.Tasks.Extensions": "4.5.4",
+        "UiPath.CodedWorkflows": "24.10.0",
+        "UiPath.Platform": "23.4.0",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "dbb534d22874a934e4c51d90d80d14c5b2ab294f641b0f9da5a77d83eaa744d4"
+  },
+  "UiPath.Testing.Activities/24.10.4": {
+    "Legacy": {
+      "requires": {
+        "AutoMapper": "9.0.0",
+        "BitMiracle.Docotic.Pdf": "7.5.11645",
+        "DiffMatchPatch": "1.0.3",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Newtonsoft.Json": "13.0.1",
+        "System.Threading.Tasks.Extensions": "4.5.4",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "AutoMapper": "9.0.0",
+        "BitMiracle.Docotic.Pdf": "7.5.11645",
+        "DiffMatchPatch": "1.0.3",
+        "Microsoft.Rest.ClientRuntime": "2.3.24",
+        "Newtonsoft.Json": "13.0.1",
+        "System.Activities.ViewModels": "1.0.0-20240905.3",
+        "System.IO.Abstractions": "3.0.10",
+        "System.Runtime.Caching": "5.0.0",
+        "System.Threading.Tasks.Extensions": "4.5.4",
+        "UiPath.CodedWorkflows": "24.10.1",
+        "UiPath.Platform": "24.11.1",
+        "UiPath.Telemetry.Client": "2.1.3"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "a0443bf530b133cb993cd3dc3a239f8e59cc33b5d73f9e6fb4485e33010ef936"
+  },
   "UiPath.UIAutomation.Activities/21.10.4": {
     "Legacy": {
       "requires": {
@@ -872,5 +1163,36 @@ export const nuget: Record<string,{nuspecSha256:string; Windows?: DependencyGrou
       "tfm": "net6.0-windows7.0"
     },
     "nuspecSha256": "ae786b6d2b8347a0ecd42c499ac3ccc1cd8947239d6251592402769a4ba8d68a"
+  },
+  "UiPath.UIAutomation.Activities/24.10.12": {
+    "Legacy": {
+      "requires": {
+        "UiPath.UIAutomation.Activities.Runtime": "[24.10.12]"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "UiPath.UIAutomation.Activities.Design.RecoveryPanel": "[24.10.12]",
+        "UiPath.UIAutomation.Activities.Runtime": "[24.10.12]"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "47537a7c924eb8029e12c43060f4f12b6cfadc7d2442e0d16d8119e7a434b10f"
+  },
+  "UiPath.UIAutomation.Activities/24.10.3": {
+    "Legacy": {
+      "requires": {
+        "UiPath.UIAutomation.Activities.Runtime": "[24.10.3]"
+      },
+      "tfm": ".NETFramework4.6.1"
+    },
+    "Windows": {
+      "requires": {
+        "UiPath.UIAutomation.Activities.Runtime": "[24.10.3]"
+      },
+      "tfm": "net6.0-windows7.0"
+    },
+    "nuspecSha256": "7158611b7e1ea75bcffb9f36d1ac1b7c3f4ee03d5bedb5805d17299a92bd9423"
   }
 };

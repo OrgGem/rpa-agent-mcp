@@ -1,0 +1,49 @@
+{
+  "project": "ref-2024",
+  "file": "Logic/NormalizeOrder.xaml",
+  "changes": [
+    {
+      "file": "Logic/NormalizeOrder.xaml",
+      "recipe": {
+        "name": "NormalizeOrder",
+        "arguments": [
+          {
+            "name": "in_Text",
+            "type": "String",
+            "direction": "In"
+          },
+          {
+            "name": "out_Text",
+            "type": "String",
+            "direction": "Out"
+          }
+        ],
+        "steps": [
+          {
+            "id": "normalize",
+            "kind": "Assign",
+            "to": "out_Text",
+            "value": "If(in_Text, String.Empty).Trim()"
+          }
+        ]
+      },
+      "fallback": "no_matching_tool"
+    },
+    {
+      "file": "Logic/NormalizeOrder.xaml",
+      "edits": [
+        {
+          "find": "If(in_Text, String.Empty).Trim()",
+          "replace": "If(in_Text, String.Empty).Trim().ToUpperInvariant()"
+        }
+      ],
+      "fallback": "no_matching_tool"
+    }
+  ],
+  "inputs": {
+    "in_Text": "   vn-2046   "
+  },
+  "expected": {
+    "out_Text": "VN-2046"
+  }
+}

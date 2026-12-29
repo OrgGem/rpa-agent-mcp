@@ -24,7 +24,7 @@ function job(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
-for (const year of ['2021', '2022']) {
+for (const year of ['2021', '2022', '2024']) {
   test(
     year + ' official command contract on a staged copy, isolated snippet composition and stale guard',
     async (t) => {

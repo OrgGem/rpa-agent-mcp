@@ -90,9 +90,11 @@ function Get-ProbeVersion([string]$FileName) {
     if ($env:TEST_QA_CASE -eq 'wrong-runtime') {return '2024.10.1'}
     if ($FileName.EndsWith('UiRobot.exe')) {
         if ($env:TEST_QA_CASE -eq 'legacy22-other-patch') {return '2022.10.19'}
-        if ($env:TEST_QA_CASE -eq 'legacy22-wrong-robot') {return '2023.10.15'}
+        if ($env:TEST_QA_CASE -eq 'windows24-other-patch') {return '2024.10.9'}
+        if ($env:TEST_QA_CASE -in @('legacy22-wrong-robot','windows24-wrong-robot')) {return '2023.10.15'}
         if ($env:TEST_QA_CASE -eq 'windows21-old-robot') {return '2021.10.5'}
     }
+    if ($env:TEST_QA_CASE -match '^(legacy|windows)24') {return '2024.10.10'}
     if ($env:TEST_QA_CASE -match '^(legacy|windows)21') {return '2021.10.10'}
     if ($env:TEST_QA_CASE -match '^(legacy|windows)22') {return '2022.10.18'}
     return '2023.10.15'
@@ -100,7 +102,9 @@ function Get-ProbeVersion([string]$FileName) {
 function Resolve-ProbeTools {
     param([hashtable]$BusinessProfile)
     if ($StudioDir -cne $env:TEST_QA_STUDIO) {throw 'Only mock folder supported'}
-    `+block('$candidate = $null','function Start-ProbeFixture')+processBlock+original.slice(original.indexOf('function Confirm-Package'));
+    Find-ProbeToolchain @PSBoundParameters
+}
+`+block('function Find-ProbeToolchain','function Start-ProbeFixture')+processBlock+original.slice(original.indexOf('function Confirm-Package'));
   write(join(base,'Host.ps1'),host);
   write(join(base,'runner.ps1'),wrapper);
   write(join(base,'fixture.mjs'),robot);
@@ -124,14 +128,14 @@ function Resolve-ProbeTools {
   assert.equal(await spawn(base,'init'),0);
   return async(name,code,exit=1,hasRobot=false,quarantine=false)=>{
     const targetFramework=name.startsWith('legacy')?'Legacy':'Windows';
-    const release=/^(?:legacy|windows)(21|22)/.exec(name)?.[1] ?? '23';
-    const version={21:'2021.10.10',22:'2022.10.18',23:'2023.10.15'}[release];
+    const release=/^(?:legacy|windows)(21|22|23|24)/.exec(name)?.[1] ?? '23';
+    const version={21:'2021.10.10',22:'2022.10.18',23:'2023.10.15',24:'2024.10.10'}[release];
     const sample=join(base,targetFramework==='Legacy'?'legacy.zip':'sample.zip');
     const sha=hash(sample);
     const job=mk(base,name),dir=mk(job,'src'),feed=mk(job,'feed');
     const id=randomBytes(16).toString('hex');
     const plan={planHash:'c'.repeat(64),mode:'Build',name:'Orders.QA',main:'Main.xaml',changes:[],
-      expected:{'UiPath.System.Activities':{21:'[21.10.6]',22:'[22.10.8]',23:'[23.10.6]'}[release]}};
+      expected:{'UiPath.System.Activities':{21:'[21.10.6]',22:'[22.10.8]',23:'[23.10.6]',24:'[24.10.7]'}[release]}};
     const project={name:plan.name,main:plan.main,entryPoints:[{filePath:'Main.xaml'},{filePath:'McpVerify.xaml'}],
       targetFramework,expressionLanguage:'VisualBasic',studioVersion:version+'.0',dependencies:{...plan.expected}};
     const build={code:'STUDIO_BUILD_OK',stage:'done',version,cliVersion:version,targetFramework,planHash:plan.planHash,
@@ -145,8 +149,9 @@ function Resolve-ProbeTools {
     if (name==='missing-entry') project.entryPoints.pop();
     if (name==='duplicate-entry') project.entryPoints.push({filePath:'mcpverify.xaml'});
     if (name==='wrong-target') project.targetFramework='Portable';
-    if (name==='legacy22-changed-build') build.version='2023.10.15';
-    if (name==='legacy22-changed-cli') build.cliVersion='2023.10.15';
+    if (name==='legacy22-changed-build' || name==='windows24-changed-build') build.version='2023.10.15';
+    if (name==='legacy22-changed-cli' || name==='windows24-changed-cli') build.cliVersion='2023.10.15';
+    if (name==='windows24-changed-framework') build.targetFramework='Legacy';
     if (name==='legacy22-changed-framework') build.targetFramework='Windows';
     if (name==='windows21-net5') project.studioVersion='21.10.5.0';
     if (name==='stale-plan') build.planHash='0'.repeat(64);
@@ -175,7 +180,8 @@ function Resolve-ProbeTools {
     if (name!=='timeout') assert.equal(existsSync(trace),hasRobot);
     if (existsSync(trace))assert.deepEqual(read(trace),{cwd:dir,args:['execute','--file',join(feed,filename),'--entry','McpVerify.xaml']});
     if (exit===0) {
-      assert.equal(row.robotVersion,name==='legacy22-other-patch'?'2022.10.19':version);
+      const otherPatch={'legacy22-other-patch':'2022.10.19','windows24-other-patch':'2024.10.9'};
+      assert.equal(row.robotVersion,otherPatch[name] ?? version);
       assert.equal(row.actualHash,hash(join(job,'actual.json')));
       assert.ok(Date.parse(row.finishedUtc)>=Date.parse(row.startedUtc));
       assert.equal(row.stage,'done');
@@ -195,9 +201,10 @@ test('Business Robot worker, synthetic package and isolated command fixture',{co
   t.after(()=>rmSync(base,{recursive:true,force:true,maxRetries:3}));
   const exercise=await fixture(base);
   const cases=[
-    ...['legacy21','windows21','legacy22','windows22','legacy22-other-patch'].map(n=>[n,'OK',0,true]),
-    ...['legacy22-wrong-robot','windows21-old-robot'].map(n=>[n,'BLOCKED',2]),
+    ...['legacy21','windows21','legacy22','windows22','legacy22-other-patch','windows24','windows24-other-patch'].map(n=>[n,'OK',0,true]),
+    ...['legacy22-wrong-robot','windows21-old-robot','windows24-wrong-robot'].map(n=>[n,'BLOCKED',2]),
     ...['legacy22-changed-build','legacy22-changed-cli','legacy22-changed-framework','windows21-net5'].map(n=>[n,'INVALID_BUILD']),
+    ...['legacy24','windows24-changed-build','windows24-changed-cli','windows24-changed-framework'].map(n=>[n,'INVALID_BUILD']),
     ['normal','OK',0,true],['wrong-runtime','BLOCKED',2],['blocked','BLOCKED',2,false,true],['busy','BUSY',4],
     ...['extra','failed-build','missing-entry','duplicate-entry','missing-harness','wrong-target','stale-plan','wrong-hash',
       'tampered-package','dependency','manage','publish','analyze'].map(n=>[n,'INVALID_BUILD']),

@@ -12,7 +12,7 @@ if (process.argv[2] === '--toml') {
   const env = [
     'LOCALAPPDATA', 'APPDATA', 'ProgramFiles', 'ProgramW6432', 'TEMP', 'TMP',
     'UIPATH_STUDIO_DIR_2021_10', 'UIPATH_STUDIO_DIR_2022_10', 'UIPATH_STUDIO_DIR_2023_10',
-    'UIPATH_UIP_PATH', 'SELECTORPROBE_STUDIO_DIR', 'SELECTORPROBE_CLI', 'SELECTORPROBE_PWSH',
+    'UIPATH_STUDIO_DIR_2024_10', 'SELECTORPROBE_PROFILE', 'UIPATH_UIP_PATH', 'SELECTORPROBE_STUDIO_DIR', 'SELECTORPROBE_CLI', 'SELECTORPROBE_PWSH',
   ];
   console.log('env_vars = ' + JSON.stringify(env));
   console.log('startup_timeout_sec = 30');

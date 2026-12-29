@@ -1,12 +1,16 @@
 # Business workflow operations
 
-The 3.1 server is local to the Windows execution account. See BUSINESS.md and mcp/RECIPES.md in `uipath-workflow/`. Use source control or a copy. The source may be a registered VB process on a supported target from [version and CLI decision rules](compatibility.md) with compatible approved dependencies. Do not substitute ref-demo or probe for the user's project.
+The 3.2 server is local to the Windows execution account. See BUSINESS.md and mcp/RECIPES.md in `uipath-workflow/`. Use source control or a copy. The source may be a registered VB process on a supported target from [version and CLI decision rules](compatibility.md) with compatible approved dependencies. Keep the user's project alias throughout the session.
 
 ## Open and stage
 
 - Register a clean authorized copy under studio-work/<alias>/ with its own project.json. Use mcp/projects.example.json as the local projects.json format. Preserve every existing registration. Review all direct package IDs and versions. Never enable unreviewed execution, expand robotTargets, expose sensitive source or expose raw results just to bypass a denial.
 - Call `project_inspect {}` then `project_compatibility` and `workflow_open {"project":"orders-qa","file":"Main.xaml"}`. The latter returns baseHash for the full revision, file list, static inspection, optionally graph and a source window. Use line and lines for focused reads. File paths are project-relative with forward slashes. Source text requires the operator's shareSource option. If unavailable, work from supplied XAML or already-authorized project files. Use workflow_inspect to examine invoked workflows and types individually. It does not follow dynamic targets.
 - When a package is missing, call studio_prepare Plan with the exact approved package IDs, then Analyze or Build with that planHash. Use a successful response's revision and baseHash for subsequent edits. Prefer Analyze before adding new activities, and Build on the finished project. For unresolved compilation errors see the local log files and Studio Output. Do not assume Studio CLI creates designer metadata.
+
+## 2024.10 example
+
+On the bundled `ref-2024` sample run `node mcp/compat.mjs ref-2024 2024.10` and `node mcp/verify.mjs examples/ref-order-2024.json --plan` from the module directory. In MCP, use `workflow_open {"project":"ref-2024","file":"Process.xaml"}` and supply its `baseHash` with the [sample inputs and expected output](../../../../examples/ref-order-2024.json). Require `TEST_PLAN_READY` and `verified=false`. For a live test follow [2024.10 setup](../../../../UIPATH-2024.md). The operator's optional [example policy](../../../../mcp/projects.2024.json) enables only `Process.xaml`. It does not authorize Main, the configuration child or generated files. The Edge profile does not select this project's release.
 
 ## Write a private revision
 

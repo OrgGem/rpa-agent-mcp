@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, save, digest, requireOk, Stop, newDir } from './files.js';
+import type { WebProfile } from './web.js';
 import { stage, studioPlan, studioPrepare, type Registered } from './studio.js';
 import { launch } from './native.js';
 import { inspectWorkflow } from './workflow.js';
@@ -280,6 +281,7 @@ export async function prepareTest(
   id: string,
   signal?: AbortSignal,
   build: Build = studioPrepare,
+  web: WebProfile = 'web23',
 ) {
   const source = snapshot(p);
   requireOk(source.baseHash === a.baseHash, 'STALE_FILE', 'test_source');
@@ -354,7 +356,7 @@ export async function prepareTest(
   };
   requireOk(snapshot(p).baseHash === a.baseHash, 'STALE_FILE', 'after_plan');
   if (a.mode === 'Plan') return { summary: { code: 'TEST_PLAN_READY', ...summary } };
-  const built = await build(root, fixture, { ...args, planHash: bp.plan.planHash }, job, signal);
+  const built = await build(root, fixture, { ...args, planHash: bp.plan.planHash }, job, signal, web);
   requireOk(
     built.code === 'STUDIO_BUILD_OK' && 'packageHash' in built && built.packageHash,
     'INVALID_BUILD',

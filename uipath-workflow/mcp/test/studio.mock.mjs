@@ -47,6 +47,7 @@ switch ($args[0]) {
         if ($case -eq 'wrong-rule') { $meta.dependencies.'UiPath.System.Activities'='23.10.3' }
         if ($case -eq 'extra-ref') { $meta.dependencies | Add-Member NoteProperty 'Extra.Package' '[1.0.0]' }
         if ($case -eq 'profile-changed') { $meta.expressionLanguage='CSharp' }
+        if ($case -eq 'windows24-changed-line') { $meta.studioVersion='23.10.15.0' }
         if ($case -eq 'legacy22-changed-line') { $meta.studioVersion='21.10.10.0' }
         if ($case -eq 'legacy22-changed-framework') { $meta.targetFramework='Windows' }
         Save-Meta
@@ -129,8 +130,8 @@ function Get-ProbeVersion([string]$FileName) {
     }
     if ($env:TEST_STUDIO_CASE -eq 'wrong-studio') {return '2022.10.5'}
     if ($FileName.EndsWith('CommandLine.exe')) {
-        if ($env:TEST_STUDIO_CASE -eq 'legacy22-mismatched-cli') {return '2023.10.15'}
-        if ($env:TEST_STUDIO_CASE -eq 'legacy22-unknown-cli') {return 'unknown'}
+        if ($env:TEST_STUDIO_CASE -in @('legacy22-mismatched-cli','windows24-mismatched-cli')) {return '2023.10.15'}
+        if ($env:TEST_STUDIO_CASE -in @('legacy22-unknown-cli','windows24-unknown-cli')) {return 'unknown'}
         if ($env:TEST_STUDIO_CASE -eq 'windows21-old-cli') {return '2021.10.5'}
     }
     if ($env:TEST_STUDIO_CASE -eq 'windows21-old-studio') {return '2021.10.5'}
@@ -139,7 +140,9 @@ function Get-ProbeVersion([string]$FileName) {
 function Resolve-ProbeTools {
     param([hashtable]$BusinessProfile)
     if (($StudioDir -ne $env:TEST_STUDIO_DIR -and $env:TEST_STUDIO_CASE -notlike '*-prefer') -or $Mode -ne 'Build') {throw 'Mock directory required'}
-    ` + block('$candidate = $null', 'function Start-ProbeFixture') + command);
+    Find-ProbeToolchain @PSBoundParameters
+}
+` + block('function Find-ProbeToolchain', 'function Start-ProbeFixture') + command);
   return {worker, studio, mock, alternate};
 }
 
@@ -152,12 +155,13 @@ async function exercise(base, {worker, studio, mock, alternate}, [name, stage, f
     {id:'UiPath.System.Activities',version:'23.10.3'},
     {id:'UiPath.UIAutomation.Activities',version:'23.10.17'},
   ];
-  const release = /^(?:legacy|windows)(21|22)/.exec(name)?.[1] ?? '23';
-  const version = name === 'windows23-prefer'?'23.10.14':{21:'21.10.10',22:'22.10.18',23:'23.10.15'}[release];
+  const release = /^(?:legacy|windows)(21|22|23|24)/.exec(name)?.[1] ?? '23';
+  const version = name === 'windows23-prefer'?'23.10.14':{21:'21.10.10',22:'22.10.18',23:'23.10.15',24:'24.10.10'}[release];
   if (release === '21') [refs[0].version,refs[1].version] = ['21.10.6','21.10.8'];
   if (release === '22') [refs[0].version,refs[1].version] = ['22.10.8','22.10.11'];
+  if (release === '24') [refs[0].version,refs[1].version] = ['24.10.7','24.10.12'];
   const expected = Object.fromEntries(refs.map(r => [r.id, '['+r.version+']']));
-  const analyze = name === 'analyze';
+  const analyze = name === 'analyze' || name === 'windows24-analyze';
   const metadata = {
     name:nameOfProject, main:'Main.xaml', expressionLanguage:'VisualBasic', targetFramework:name.startsWith('legacy')?'Legacy':'Windows',
     studioVersion:name === 'windows21-net5'?'21.10.5.0':version+'.0',
@@ -233,10 +237,10 @@ async function exercise(base, {worker, studio, mock, alternate}, [name, stage, f
 
 // Trace abbreviations: m = manage, a = analyze, p = publish.
 const scenarios = [
-  ...['legacy21','windows21','legacy22','windows22','legacy21-prefer','windows22-prefer','windows23-prefer'].map(n=>[n,'done','map',0]),
-  ...['legacy22-unknown-cli','legacy22-mismatched-cli','windows21-old-cli','windows21-old-studio'].map(n=>[n,'environment','',2]),
-  ...['legacy22-changed-line','legacy22-changed-framework'].map(n=>[n,'verify-dependencies','m']),
-  ['windows21-net5','plan',''],
+  ...['legacy21','windows21','legacy22','windows22','legacy21-prefer','windows22-prefer','windows23-prefer','windows24','windows24-prefer'].map(n=>[n,'done','map',0]),
+  ...['legacy22-unknown-cli','legacy22-mismatched-cli','windows21-old-cli','windows21-old-studio','windows24-unknown-cli','windows24-mismatched-cli'].map(n=>[n,'environment','',2]),
+  ...['legacy22-changed-line','legacy22-changed-framework','windows24-changed-line'].map(n=>[n,'verify-dependencies','m']),
+  ['windows21-net5','plan',''], ['legacy24','plan',''], ['windows24-analyze','done','a',0],
   ['analyze','done','a',0], ['manage','done','ma',0], ['build','done','map',0],
   ['manifest','plan',''], ['invalid-mode','plan',''], ['wrong-studio','environment','',2],
   ['invalid-id','studio-manage',''], ['invalid-version','studio-manage',''],

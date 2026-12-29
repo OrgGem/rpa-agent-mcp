@@ -39,7 +39,18 @@ const toolNames = [
   'uia_invalidate',
   'job_status',
 ];
-const required = {
+const web = process.env.SELECTORPROBE_PROFILE ?? 'web23';
+if (!['web23', 'web24'].includes(web)) {
+  console.error('Invalid SELECTORPROBE_PROFILE. Expected web23 or web24.');
+  process.exit(2);
+}
+const required = web === 'web24' ? {
+  profile: web,
+  studioVersion: '24.10.10.0',
+  targetFramework: 'Windows',
+  expressionLanguage: 'VisualBasic',
+  dependencies: { 'UiPath.System.Activities': '[24.10.7]', 'UiPath.UIAutomation.Activities': '[24.10.12]' },
+} : {
   profile: 'web23',
   studioVersion: '23.10.15.0',
   targetFramework: 'Windows',
@@ -149,7 +160,7 @@ async function basic() {
   const hello = await rpc('initialize', {
     protocolVersion,
     capabilities: {},
-    clientInfo: { name: 'selectorprobe-smoke', version: '3.1.0' },
+    clientInfo: { name: 'selectorprobe-smoke', version: '3.2.0' },
   });
   check(hello.protocolVersion === protocolVersion && hello.capabilities?.tools);
   send({ method: 'notifications/initialized' });
@@ -175,7 +186,7 @@ async function basic() {
   }
   const p = await call('studio_prepare', {}, 'PLAN_READY');
   check(!p.robotRun && p.changes.length === 0 && p.workflowCount === 3);
-  console.log('MCP_OK  17 công cụ, web23, XAML nguyên bản, từ chối đầu vào sai.');
+  console.log('MCP_OK  17 công cụ, ' + web + ', XAML nguyên bản, từ chối đầu vào sai.');
 }
 
 async function projectCheck(mode) {
@@ -188,7 +199,7 @@ async function projectCheck(mode) {
     mode === 'Full' ? 3400 : 120,
   );
   check(
-    run.mode === mode &&
+    run.webProfile === web && run.mode === mode &&
       run.fullVerified === (mode === 'Full') &&
       same(run.suites, mode === 'Full' ? [7, 9] : []),
   );
@@ -199,7 +210,7 @@ async function projectCheck(mode) {
 const issued = new Set();
 let generation = -1;
 function labResult(r, mode, count) {
-  check(r.source === 'UiPath' && r.scope === 'lab' && r.labMode === mode && r.matchCount === count);
+  check(r.webProfile === web && r.source === 'UiPath' && r.scope === 'lab' && r.labMode === mode && r.matchCount === count);
   check(Number.isInteger(r.generation) && r.generation > generation && /^[a-f0-9]{32}$/.test(r.jobId));
   generation = r.generation;
 }

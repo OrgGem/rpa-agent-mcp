@@ -1,4 +1,5 @@
 /** Validate the v2 report independently of UiPath's verdict. Never return native selectors. */
+import type { WebProfile } from './web.js';
 export type ProbeRequest = {
   in_RunId: string;
   in_Mode: string;
@@ -296,7 +297,7 @@ function checkRows(list: RecordJson[], ctx: Context, expected: string, assertion
   });
 }
 
-export function validateEvidence(report: unknown, request: ProbeRequest, startedMs: number): ProbeResult {
+export function validateEvidence(report: unknown, request: ProbeRequest, startedMs: number, web: WebProfile = 'web23'): ProbeResult {
   const r = record(report);
   const ctx = context(request);
   const { lab, mode, exercise, read, selected } = ctx;
@@ -304,7 +305,7 @@ export function validateEvidence(report: unknown, request: ProbeRequest, started
   fields(r, {
     schema: 'selector-probe/v2',
     jobId: ctx.jobId,
-    profile: 'web23',
+    profile: web,
     mode,
     root: ctx.root,
     rootSource: lab ? 'fixture' : 'supplied',

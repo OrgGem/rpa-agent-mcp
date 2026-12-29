@@ -1,3 +1,4 @@
+import { webProfiles, type WebProfile } from './web.js';
 import { prepareActivity, type SchemaArgs, type Candidate } from './schema.js';
 import { audit } from './compatibility.js';
 import type { Release } from './profiles.js';
@@ -26,7 +27,7 @@ type Active = { root: string; sourceHash: string; repairJob?: string; report?: s
 type Job = { id: string; dir: string; signal?: AbortSignal; info: Record<string, unknown> };
 const ttl = 180000;
 const expired = (j: Job) => requireOk(!j.signal?.aborted, 'CANCELLED', 'before_launch');
-const project = (root: string) => join(root, 'SelectorProbe');
+const project = (root: string, web: WebProfile) => join(root, webProfiles[web].folder);
 const defaultBase = () =>
   resolve(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'SelectorProbe', 'mcp-jobs');
 const safeLabel = (s: string) =>
@@ -37,7 +38,7 @@ export class Engine {
   private snippets = new Map<string, Candidate>();
   private builds = new Map<string, BusinessTicket>();
   private source(name: unknown, revision?: unknown): Registered {
-    const p = projects(this.root).get(String(name));
+    const p = projects(this.root, this.web).get(String(name));
     requireOk(p, 'PROJECT_DENIED', 'project');
     if (!revision) return p;
     const r = this.jobs.get(String(revision));
@@ -62,9 +63,10 @@ export class Engine {
     private root: string,
     private host: Runner = new Native(),
     private base = defaultBase(),
+    private readonly web: WebProfile = 'web23',
   ) {
     this.root = resolve(root);
-    this.baseline = join(this.root, 'mcp', 'baseline', 'SelectorProbe');
+    this.baseline = join(this.root, 'mcp', 'baseline', webProfiles[web].folder);
     this.allowed = scopes(this.root);
   }
   private invalidate() {
@@ -72,8 +74,8 @@ export class Engine {
     this.tickets.clear();
   }
   private diagnose() {
-    pinned(this.root, true);
-    const p = assessRepair(project(this.root), this.baseline);
+    pinned(this.root, true, false, this.web);
+    const p = assessRepair(project(this.root, this.web), this.baseline);
     if (this.active && this.active.sourceHash !== p.sourceHash) {
       this.active = undefined;
       this.invalidate();
@@ -141,7 +143,7 @@ export class Engine {
         const profile = readJson(join(this.baseline, 'project.json'));
         let exact = true;
         try {
-          pinned(this.root, false, true);
+          pinned(this.root, false, true, this.web);
         } catch {
           exact = false;
         }
@@ -149,7 +151,7 @@ export class Engine {
           code: p.code === 'NO_CHANGES' ? (exact ? 'PROFILE_OK' : 'INTEGRITY_FAILED') : p.code,
           exact,
           required: {
-            profile: 'web23',
+            profile: this.web,
             studioVersion: profile.studioVersion,
             targetFramework: profile.targetFramework,
             expressionLanguage: profile.expressionLanguage,
@@ -166,7 +168,7 @@ export class Engine {
               shareText: s.shareText,
             })),
           ],
-          projects: Array.from(projects(this.root).values(), (item) => ({
+          projects: Array.from(projects(this.root, this.web).values(), (item) => ({
             name: item.name,
             approved: item.approved,
             shareSource: !!item.shareSource,
@@ -214,7 +216,7 @@ export class Engine {
         job.info.project = a.project;
         job.info.mode = a.mode;
         const p = this.source(a.project, a.revision);
-        const { ticket, summary } = await prepareTest(this.root, p, a as TestArgs, job.dir, id, signal);
+        const { ticket, summary } = await prepareTest(this.root, p, a as TestArgs, job.dir, id, signal, undefined, this.web);
         answer = summary;
         if (ticket) this.builds.set(id, ticket);
       } else if (key === 'workflow_run') {
@@ -233,7 +235,7 @@ export class Engine {
         const registered = this.source(a.project, a.revision);
         job.info.project = registered.name;
         job.info.mode = a.mode;
-        answer = await studioPrepare(this.root, registered, a as StudioArgs, job.dir, signal);
+        answer = await studioPrepare(this.root, registered, a as StudioArgs, job.dir, signal, this.web);
         if (registered.name !== 'probe' && ['STUDIO_ANALYSIS_OK', 'STUDIO_BUILD_OK'].includes(answer.code)) {
           answer.revision = id;
           answer.baseHash = snapshot({ ...registered, dir: join(job.dir, 'src') }).baseHash;
@@ -265,12 +267,12 @@ export class Engine {
           job.info.repairJob = active.repairJob;
           if (old) requireOk(old.expires > Date.now(), 'STALE_TARGET', 'candidate');
           expired(job);
-          pinned(active.root, false, true);
+          pinned(active.root, false, true, this.web);
           const start = Date.now();
-          const raw = await this.host.probe(active.root, dir, active.report, request);
+          const raw = await this.host.probe(active.root, dir, active.report, request, this.web);
           let result: ProbeResult;
           try {
-            result = validateEvidence(raw, request, start);
+            result = validateEvidence(raw, request, start, this.web);
           } catch {
             throw new Stop('INVALID_EVIDENCE', 'report');
           }
@@ -310,22 +312,22 @@ export class Engine {
   }
   private prepare(j: Job, p: RepairPlan, auto: boolean): Active {
     if (p.code === 'NO_CHANGES') {
-      pinned(this.root, false, true);
+      pinned(this.root, false, true, this.web);
       return { root: this.root, sourceHash: p.sourceHash };
     }
     requireOk(auto && p.eligible, p.code, 'diagnose');
     const root = newDir(join(j.dir, 'repair'));
-    const r = applyRepair(project(this.root), this.baseline, project(root), p.sourceHash);
+    const r = applyRepair(project(this.root, this.web), this.baseline, project(root, this.web), p.sourceHash);
     requireOk(r.code === 'REPAIRED_COPY', r.code, 'repair');
-    j.info.repair = { ...r, diff: 'repair/repair.diff', project: 'repair/SelectorProbe/project.json' };
+    j.info.repair = { ...r, diff: 'repair/repair.diff', project: 'repair/' + webProfiles[this.web].folder + '/project.json' };
     // One deterministic attempt. Never retry a native action after an unknown outcome.
-    copyEngine(this.root, root);
+    copyEngine(this.root, root, this.web);
     return { root, sourceHash: p.sourceHash, repairJob: j.id };
   }
   private async check(j: Job, active: Active, mode: Mode): Promise<Reply> {
     expired(j);
     j.info.mode = mode;
-    const { report, ...summary } = await this.host.check(active.root, j.dir, mode);
+    const { report, ...summary } = await this.host.check(active.root, j.dir, mode, this.web);
     requireOk(this.diagnose().sourceHash === active.sourceHash, 'STALE_FILE', 'after_check');
     if (mode !== 'Static') {
       requireOk(report, 'INVALID_BUILD', 'build');
@@ -333,7 +335,7 @@ export class Engine {
       active.buildJob = j.id;
     }
     this.active = active;
-    return { ...summary, repairJob: active.repairJob };
+    return { ...summary, webProfile: this.web, repairJob: active.repairJob };
   }
   private target(a: Record<string, unknown>): Target {
     if (a.scope === 'lab') {
@@ -416,6 +418,7 @@ export class Engine {
     return {
       code: r.state,
       source: 'UiPath',
+      webProfile: this.web,
       scope: s?.name ?? 'lab',
       labMode: s ? undefined : w.mode,
       generation: this.generation,

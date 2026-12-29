@@ -2,13 +2,16 @@
 
 ## Trusted inputs
 
-Use the repository's `uipath-workflow/` module. Read project.json, project_compatibility and workflow_inspect before changing anything. Match the requested Studio line, existing targetFramework, VisualBasic, approved exact dependency pins and the relevant XAML scope. A version string alone cannot justify a migration. The built-in probe uses 2023.10 only. Never copy that probe's activity XML into a different project as a version reference.
+Use the repository's `uipath-workflow/` module. Read project.json, project_compatibility and workflow_inspect before changing anything. Match the requested Studio line, existing targetFramework, VisualBasic, approved exact dependency pins and the relevant XAML scope. A version string alone cannot justify a migration. The Edge lab supports 2023.10 (`web23`) and 2024.10 (`web24`). Treat the lab version and the target business project version independently. Never copy probe XML into a different project as a version reference.
 
 | Line | Targets in MCP | Example Studio | System / UIAutomation / Excel / Testing / Mail in this installer |
 |---|---|---|---|
 | 2021.10 | Legacy or Windows from .6 | 2021.10.10 | 21.10.6 / 21.10.8 / 2.11.4 / 1.4.6 / 1.12.3 |
 | 2022.10 | Legacy or Windows | 2022.10.18 | 22.10.8 / 22.10.11 / 2.16.4 / 22.10.4 / 1.20.3 |
 | 2023.10 | Windows | 2023.10.15 | 23.10.6 / 23.10.17 / 2.22.4 / 23.10.1 / 1.21.1 |
+| 2024.10 | Windows | 2024.10.10 | 24.10.7 / 24.10.12 / 2.24.4 / 24.10.4 / 1.24.2 |
+
+For [2024.10](../../../../UIPATH-2024.md), select Windows VisualBasic (.NET 8) with matching Studio CLI and Robot 2024.10. The module accepts stable `24.10.x` or `2024.10.x` manifests with an optional fourth numeric component. For the 2024 target, stop on 2024.4, C#, Windows-Legacy, cross-platform or preview builds. Use `UIPATH_STUDIO_DIR_2024_10` if multiple versions are installed. A NuGet package's target group may differ from the project runtime. Require restore and analysis in the chosen Studio installation.
 
 These are reference sets from specific installers. Keep an existing, approved earlier patch. Do not import the entire row. Check the Workflow Foundation, VB and DataTable assemblies for each project's actual target. Legacy usually has mscorlib, Microsoft.VisualBasic and System.Data. Windows commonly has System.Private.CoreLib, Microsoft.VisualBasic.Core and System.Data.Common. Leave mixed BCL aliases in original child files intact when they represent the same type. 2021.10.5 and earlier Windows require a separate .NET 5 environment. Never bypass the version check.
 
@@ -30,8 +33,8 @@ For the 2021 workbook child, plan a duplicate in a private revision using the ex
 {"project":"ref-2021","baseHash":"<baseHash>","file":"Tests/CheckSettings.xaml","compose":{"template":"Framework/InitAllSettings.xaml","idRef":"ReadRange_1","properties":{"SheetName":"Settings","DisplayName":"Read test configuration"}}}
 ```
 
-Use the new revision and baseHash with workflow_verify Plan and expected outputs out_QueueName = Orders_QA and out_MaxRetries = 1. Alternatively use node mcp/verify.mjs examples/ref-template-2021.json --plan. For 2022 replace the year. The file is intentionally outside the default Robot targets. For testing an unchanged child use ref-config-2021.json or ref-config-2022.json. For the complete batch use ref-batch-2021.json or ref-batch-2022.json. No registration enables Robot by default.
+Use the new revision and baseHash with workflow_verify Plan and expected outputs out_QueueName = Orders_QA and out_MaxRetries = 1. Alternatively use node mcp/verify.mjs examples/ref-template-2021.json --plan. For 2022 or 2024 use the corresponding alias and year suffix. The file is intentionally outside the default Robot targets. For example, `node mcp/verify.mjs examples/ref-config-2024.json --plan` prepares the unchanged workbook child and `node mcp/verify.mjs examples/ref-batch-2024.json --plan` prepares the complete batch. No registration enables Robot by default.
 
 ## Browser context
 
-workflow_inspect.browser is a static inventory of Classic and Modern scopes, nested selector strategy and frame hints. It is not element evidence. Use authorized native UiPath checks with a real page and repeat after navigation. In OrgGem/rpa-agent-mcp, browser_capabilities covers a separate Chrome extension bridge. Check the actual driver, version and live receipt independently. Never treat a string match, a tab ID or a 23.10 extension result as verification of a 21/22 activity. Use no Playwright.
+workflow_inspect.browser is a static inventory of Classic and Modern scopes, nested selector strategy and frame hints. It is not element evidence. Use authorized native UiPath checks with a real page and repeat after navigation. In OrgGem/rpa-agent-mcp, browser_capabilities covers a separate Chrome extension bridge. Check the actual driver, version and live receipt independently. A string match, a tab ID or evidence from another release cannot verify the target activity. Use no Playwright.

@@ -7,11 +7,11 @@ import { mkdirSync, cpSync, writeFileSync, readFileSync, rmSync, mkdtempSync } f
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 const source = fileURLToPath(new URL('../..', import.meta.url));
-async function launch(t) {
+async function launch(t, web = 'web23') {
   const root = mkdtempSync(join(tmpdir(), 'SelectorProbe SDK '));
-  for (const d of ['tools', 'lab', 'SelectorProbe', 'mcp/baseline', 'mcp/server.mjs'])
+  for (const d of ['tools', 'lab', 'SelectorProbe', 'SelectorProbe24', 'mcp/baseline', 'mcp/server.mjs'])
     cpSync(join(source, d), join(root, d), { recursive: true });
-  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.1.0' });
+  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.2.0' });
   t.after(async () => {
     await client.close();
     rmSync(root, { recursive: true, force: true });
@@ -20,7 +20,7 @@ async function launch(t) {
     new StdioClientTransport({
       command: process.execPath,
       args: [join(root, 'mcp', 'server.mjs')],
-      env: { ...process.env, LOCALAPPDATA: join(root, 'App Data') },
+      env: { ...process.env, SELECTORPROBE_PROFILE: web, LOCALAPPDATA: join(root, 'App Data') },
       cwd: tmpdir(),
     }),
   );
@@ -124,4 +124,61 @@ test('SDK business session in standalone bundle. Generate, repair, plan and reje
     (await call('workflow_run', { project, buildJob: plan.jobId, packageHash: 'A'.repeat(64) })).code,
     'UNKNOWN_BUILD',
   );
+});
+
+test('web24 selects its own pins, workflow inventory, package plan and immutable baseline', async (t) => {
+  const { call, root } = await launch(t, 'web24');
+  const report = await call('project_inspect');
+  assert.equal(report.code, 'PROFILE_OK');
+  assert.equal(report.required.profile, 'web24');
+  assert.equal(report.required.studioVersion, '24.10.10.0');
+  assert.deepEqual(report.required.dependencies, {
+    'UiPath.System.Activities': '[24.10.7]',
+    'UiPath.UIAutomation.Activities': '[24.10.12]',
+  });
+  assert.deepEqual((await call('workflow_inspect')).dependencies, report.required.dependencies);
+  const plan = await call('studio_prepare');
+  assert.equal(plan.code, 'PLAN_READY');
+  assert.equal(plan.profile.release, '2024.10');
+  assert.deepEqual(plan.expected, report.required.dependencies);
+  assert.equal((await call('project_inspect', { webProfile: 'web23' })).code, 'INVALID_ARGUMENT');
+  if (process.platform !== 'win32') {
+    // A business build must check the current session's baseline only.
+    cpSync(join(source, 'studio-work/ref-2024'), join(root, 'studio-work/ref-2024'), { recursive: true });
+    rmSync(join(root, 'mcp/baseline/SelectorProbe'), { recursive: true });
+    const spec = JSON.parse(readFileSync(join(source, 'examples/ref-order-2024.json'), 'utf8'));
+    const { baseHash } = await call('workflow_open', { project: spec.project });
+    const check = await call('workflow_verify', { ...spec, baseHash, mode: 'Plan' });
+    assert.equal(check.code, 'TEST_PLAN_READY');
+    const built = await call('workflow_verify', { ...spec, baseHash, mode: 'Build', planHash: check.planHash });
+    assert.equal(built.stage, 'windows_required');
+  }
+  const old = join(root, 'SelectorProbe', 'project.json');
+  const current = join(root, 'SelectorProbe24', 'project.json');
+  const good = readFileSync(current);
+  writeFileSync(current, readFileSync(old));
+  assert.equal((await call('project_inspect')).code, 'PROFILE_MISMATCH');
+  assert.equal((await call('project_check', { mode: 'Static' })).code, 'PROFILE_MISMATCH');
+  writeFileSync(current, good);
+  writeFileSync(join(root, 'mcp/baseline/SelectorProbe24/project.json'), readFileSync(old));
+  assert.equal((await call('project_inspect')).code, 'INTEGRITY_FAILED');
+});
+
+test('web24 static validation repairs only the selected lab in an isolated copy', {
+  skip: !process.env.SELECTORPROBE_PWSH && process.platform !== 'win32' && !process.env.RUN_PWSH,
+}, async (t) => {
+  const { call, root, jobs } = await launch(t, 'web24');
+  const file = join(root, 'SelectorProbe24', 'SelectorProbe.xaml');
+  const good = readFileSync(file, 'utf8');
+  const bad = good.replace('orders-panel', 'orders-typo');
+  writeFileSync(file, bad);
+  const plan = await call('xaml_plan');
+  assert.equal(plan.code, 'REPAIR_AVAILABLE');
+  const r = await call('xaml_repair', { sourceHash: plan.sourceHash, mode: 'Static' });
+  assert.equal(r.code, 'STATIC_OK');
+  assert.equal(r.webProfile, 'web24');
+  assert.equal(r.repair.project, 'repair/SelectorProbe24/project.json');
+  assert.equal(readFileSync(join(jobs, r.jobId, 'repair/SelectorProbe24/SelectorProbe.xaml'), 'utf8'), good);
+  assert.equal(readFileSync(file, 'utf8'), bad);
+  assert.equal(r.fullVerified, false);
 });

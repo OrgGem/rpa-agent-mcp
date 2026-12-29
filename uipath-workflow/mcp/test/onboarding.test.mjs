@@ -12,7 +12,7 @@ const skill = '.agents/skills/uipath-selectorprobe';
 const setup = ['mcp/setup-codex.mjs', '--install'];
 const read = (file) => readFileSync(file, 'utf8');
 
-function checkout(t) {
+function checkout(t, profile = 'web23') {
   const temp = mkdtempSync(join(tmpdir(), 'UiPath setup '));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const root = join(temp, 'uipath-workflow');
@@ -21,11 +21,13 @@ function checkout(t) {
     skill, 'mcp/config.mjs', 'mcp/setup-codex.mjs', 'mcp/server.mjs', 'mcp/baseline',
     'mcp/call.mjs', 'mcp/verify.mjs', 'mcp/projects.first-run.json',
     'examples/ref-order.json', 'studio-work/ref-demo', 'lab', 'SelectorProbe', 'tools',
+    'examples/ref-order-2024.json', 'examples/ref-batch-2024.json', 'studio-work/ref-2024',
+    'mcp/projects.2024.json', 'SelectorProbe24',
   ]) cpSync(join(source, item), join(root, item), { recursive: true });
   const run = (args, status = 0) => {
     const p = spawnSync(process.execPath, args, {
       cwd: root, encoding: 'utf8', timeout: 30000,
-      env: { ...process.env, LOCALAPPDATA: temp, UIPATH_UIP_PATH: 'DO_NOT_WRITE_THIS_VALUE' },
+      env: { ...process.env, SELECTORPROBE_PROFILE: profile, LOCALAPPDATA: temp, UIPATH_UIP_PATH: 'DO_NOT_WRITE_THIS_VALUE' },
     });
     assert.equal(p.status, status, p.error?.message ?? p.stderr);
     return p.stdout + p.stderr;
@@ -38,6 +40,8 @@ test('Codex setup is opt-in, local and repeatable without leaking env values or 
   const preview = run(['mcp/config.mjs', '--toml']);
   assert.match(preview, /^\[mcp_servers\.uipath_selectorprobe\]/);
   assert.match(preview, /UIPATH_UIP_PATH/);
+  assert.match(preview, /UIPATH_STUDIO_DIR_2024_10/);
+  assert.match(preview, /SELECTORPROBE_PROFILE/);
   assert.doesNotMatch(preview, /DO_NOT_WRITE_THIS_VALUE/);
   const json = JSON.parse(run(['mcp/config.mjs'])).mcpServers.uipath_selectorprobe;
   assert.equal(json.command, process.execPath);
@@ -80,6 +84,22 @@ test('first-run permissions only allow Process.xaml and Plan never executes it',
   assert.equal(answer.verified, false);
 });
 
+test('web24 onboarding grants only the reviewed 2024 transaction and never runs a plan', (t) => {
+  const { root, run } = checkout(t, 'web24');
+  const plan = (file) => {
+    const result = JSON.parse(run(['mcp/verify.mjs', 'examples/' + file + '.json', '--plan']).trim().split('\n').at(-1));
+    assert.equal(result.code, 'TEST_PLAN_READY');
+    assert.equal(result.verified, false);
+    assert.equal(result.robotRun, false);
+    return result.robotEnabled;
+  };
+  assert.equal(plan('ref-order-2024'), false);
+  cpSync(join(root, 'mcp/projects.2024.json'), join(root, 'mcp/projects.json'));
+  assert.equal(plan('ref-order-2024'), true);
+  assert.equal(plan('ref-batch-2024'), false);
+  assert.equal(plan('ref-order'), false);
+});
+
 test('onboarding documents and skill references resolve inside the checkout', () => {
   const entry = skill + '/SKILL.md';
   const body = read(join(source, entry));
@@ -87,7 +107,7 @@ test('onboarding documents and skill references resolve inside the checkout', ()
   const refs = [...body.matchAll(/\]\((references\/[^)]+\.md)\)/g)].map(m => skill + '/' + m[1]);
   assert.equal(new Set(refs).size, 6);
   for (const rel of ['README.md', 'PROMPTS.md', 'SELECTORPROBE.md', 'AGENTS.md', 'MCP.md',
-    'AUTHORING.md', 'BUSINESS.md', 'KIEM_THU.md', entry, ...refs]) {
+    'AUTHORING.md', 'BUSINESS.md', 'KIEM_THU.md', 'UIPATH-2024.md', 'studio-work/ref-2024/README.vi.md', entry, ...refs]) {
     const file = join(source, rel);
     for (const [, link] of read(file).matchAll(/\]\(([^)\n]+)\)/g)) {
       if (/^https?:|^#/.test(link)) continue;

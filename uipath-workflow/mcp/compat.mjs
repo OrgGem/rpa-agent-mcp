@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const [project, release, extra] = process.argv.slice(2);
 if (!project || extra) {
-  console.error('node mcp/compat.mjs <project> [2021.10|2022.10|2023.10]');
+  console.error('node mcp/compat.mjs <project> [2021.10|2022.10|2023.10|2024.10]');
   process.exit(2);
 }
 const r = spawnSync(process.execPath, [fileURLToPath(new URL('./call.mjs', import.meta.url))], {

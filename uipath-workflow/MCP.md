@@ -1,4 +1,4 @@
-# UiPath Workflow MCP 3.1 · UiPath Studio 2021.10–2023.10
+# UiPath Workflow MCP 3.2 · UiPath Studio 2021.10–2024.10
 
 **Để tạo hoặc sửa XAML nghiệp vụ**, xem [AUTHORING.md](AUTHORING.md) và [BUSINESS.md](BUSINESS.md). Để tổ chức quy trình nhiều giao dịch, xem [REFramework](REFramework-UiPath-2023.10.md). MCP chạy cục bộ trên máy có mã nguồn. Các bước Analyze, Build và Run cần máy Windows với UiPath đúng phiên bản. Chỉ các bài thử trình duyệt yêu cầu Edge.
 
@@ -15,7 +15,7 @@ node .\mcp\config.mjs --toml
 
 Với Codex, `node mcp/setup-codex.mjs --install` tạo tệp mới `.codex/config.toml` riêng trong thư mục này. Nếu đã có cấu hình, ghép thủ công khối `[mcp_servers.uipath_selectorprobe]` từ lệnh xem trước, tránh tạo trùng mục. Mở Codex từ `uipath-workflow/` sau khi kiểm tra và tin cậy repo. Xem [skill](.agents/skills/uipath-selectorprobe/SKILL.md) và [câu lệnh mẫu](PROMPTS.md). Với client dùng JSON, chạy `node .\mcp\config.mjs` rồi ghép mục `uipath_selectorprobe` vào `mcpServers`. Nạp lại cấu hình client. Server giao tiếp qua stdin/stdout, không mở cổng MCP. Đặt thời gian chờ công cụ khoảng 3.900 giây cho lần build đầu. Giữ nguyên phiên MCP khi dùng ID.
 
-Với project nghiệp vụ, cấu hình UIPATH_STUDIO_DIR_2021_10, UIPATH_STUDIO_DIR_2022_10 hoặc UIPATH_STUDIO_DIR_2023_10 theo [hướng dẫn](AUTHORING.md). Với lab, nếu Studio ở vị trí riêng, đặt biến môi trường `SELECTORPROBE_STUDIO_DIR` trỏ đến thư mục chứa UiPath.Studio.CommandLine.exe. Chỉ với `project_check`, biến tùy chọn `SELECTORPROBE_CLI` trỏ tới uipcli.exe 23.10 để bổ sung bước phân tích và dùng CLI đóng gói. `studio_prepare` luôn sử dụng CLI của Studio. Trên Linux có thể đặt `SELECTORPROBE_PWSH` trỏ tới pwsh để kiểm tra Static.
+Với project nghiệp vụ, cấu hình `UIPATH_STUDIO_DIR_2021_10`, `UIPATH_STUDIO_DIR_2022_10`, `UIPATH_STUDIO_DIR_2023_10` hoặc `UIPATH_STUDIO_DIR_2024_10` theo [hướng dẫn](AUTHORING.md). Lab chọn một lần khi mở server qua `SELECTORPROBE_PROFILE`, mặc định `web23`. Chọn `web24` cho [UiPath 2024.10](UIPATH-2024.md). Kiểm tra `project_inspect.required.profile` trước khi gọi bất kỳ tool web nào. Trường này độc lập với phiên bản của từng project nghiệp vụ. Với lab, nếu Studio ở vị trí riêng, đặt biến môi trường `SELECTORPROBE_STUDIO_DIR` trỏ đến thư mục chứa UiPath.Studio.CommandLine.exe. Chỉ với `project_check`, biến tùy chọn `SELECTORPROBE_CLI` trỏ tới uipcli.exe 23.10 hoặc 24.10 cùng dòng với lab để bổ sung bước phân tích và dùng CLI đóng gói. `studio_prepare` luôn sử dụng CLI của Studio. Trên Linux có thể đặt `SELECTORPROBE_PWSH` trỏ tới pwsh để kiểm tra Static.
 
 ### Truyền đường dẫn từ Codex sang server
 
@@ -25,6 +25,14 @@ Khối TOML tạo bởi `node mcp/config.mjs --toml` dùng `env_vars` để chuy
 [mcp_servers.uipath_selectorprobe.env]
 UIPATH_STUDIO_DIR_2023_10 = 'C:\Program Files\UiPath\Studio'
 SELECTORPROBE_STUDIO_DIR = 'C:\Program Files\UiPath\Studio'
+```
+
+Nếu dùng lab 2024.10, thay toàn bộ ví dụ 2023.10 bên trên bằng khối sau. Thay đường dẫn bằng thư mục thực tế. Chỉ giữ một bảng `env`.
+
+```toml
+[mcp_servers.uipath_selectorprobe.env]
+SELECTORPROBE_PROFILE = 'web24'
+UIPATH_STUDIO_DIR_2024_10 = 'C:\Program Files\UiPath\Studio'
 ```
 
 Với `UIPATH_UIP_PATH`, lấy đúng entry của gói theo [hướng dẫn cài CLI](README.md) rồi dùng một chuỗi TOML tương tự. Biến môi trường đặt trong cấu hình MCP chỉ áp dụng cho server do client khởi chạy. Nếu chạy lệnh `node mcp/verify.mjs` trực tiếp, đặt biến trong PowerShell. Cấu hình JSON chỉ có command và args. Không đưa đường dẫn cá nhân hay thông tin xác thực vào Git.

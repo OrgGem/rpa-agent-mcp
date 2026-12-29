@@ -13,7 +13,8 @@ param(
     [ValidateSet('Static','Build','ReadOnly','Full')] [string] $Mode='Full',
     [string] $StudioDir, [string] $CliPath,
     [string] $ResultsDir, [ValidateRange(30,7200)] [int] $TimeoutSeconds=900,
-    [switch] $ConfirmedIdle
+    [switch] $ConfirmedIdle,
+    [ValidateSet('web23','web24')][string] $WebProfile='web23'
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
@@ -31,12 +32,14 @@ if ($root.StartsWith('\\')) { throw 'Choose a local results folder.' }
 $work=Join-Path $root $id
 $null=[IO.Directory]::CreateDirectory($work)
 $stageDir=Join-Path $work 'src'
-$source=Join-Path $base 'SelectorProbe'
+$WebProfile=$WebProfile.ToLowerInvariant()
+$folder=if ($WebProfile -ceq 'web24') { 'SelectorProbe24' } else { 'SelectorProbe' }
+$source=Join-Path $base $folder
 $statusFile=Join-Path $work 'verification.json'
 $pending=Join-Path ([IO.Path]::GetTempPath()) 'SelectorProbe-robot-uncertain.txt'
 $labProcess=$null; $lock=$null; $timedOut=$false; $uncertain=$false; $code=1
 $record=[ordered]@{
-    schema='selector-verification/v1'; runId=$id; mode=$Mode; startedUtc=[DateTime]::UtcNow.ToString('o')
+    schema='selector-verification/v1'; webProfile=$WebProfile; runId=$id; mode=$Mode; startedUtc=[DateTime]::UtcNow.ToString('o')
     verdict='RUNNING'; fullVerified=$false; stage='project'; message=''; source=@{}; tools=$null
     project=$null; studioAnalysis='NOT_RUN'; studioWarnings=$null; cliAnalysis='NOT_REQUESTED'
     package=$null; exits=[ordered]@{}; suites=@(); finishedUtc=$null; robotState='NOT_RUN'
@@ -83,7 +86,7 @@ function Invoke-LabSuite([bool]$Exercise) {
     $record.robotState='RETURNED'
     Set-Stage "$label-evidence"
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Expected suite report missing for $sid. Check Robot account, entry point and TEMP." }
-    $row.evidence = & (Join-Path $PSScriptRoot 'Assert-Suite.ps1') -SuiteId $sid -Exercise:$Exercise -StartedUtc $start -ArchiveDir (Join-Path $work $label)
+    $row.evidence = & (Join-Path $PSScriptRoot 'Assert-Suite.ps1') -SuiteId $sid -WebProfile $WebProfile -Exercise:$Exercise -StartedUtc $start -ArchiveDir (Join-Path $work $label)
     $expected=if ($Exercise) {9} else {7}
     if ($row.evidence.Passed -ne $true -or $row.evidence.PassedCount -ne $expected -or $row.evidence.SuiteId -cne $sid) {
         throw 'Evidence mismatch.'
@@ -97,7 +100,7 @@ function Invoke-LabSuite([bool]$Exercise) {
 Write-Host "Report: $statusFile"
 try {
     Set-Stage 'project'
-    $record.project=& (Join-Path $PSScriptRoot 'Test-Project.ps1') -ProjectDir $source
+    $record.project=& (Join-Path $PSScriptRoot 'Test-Project.ps1') -ProjectDir $source -WebProfile $WebProfile
     if (-not $record.project.Passed) { throw 'Project contract failed.' }
     foreach($name in 'project.json','SelectorProbe.xaml','RunSuite.xaml','VerifyResult.xaml') {
         $record.source[$name]=(Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $source $name)).Hash
@@ -105,7 +108,10 @@ try {
     $record.verdict='RUNNING'
     if ($Mode -ne 'Static') {
         Set-Stage 'environment'
-        $hostTools=Resolve-ProbeTools
+        if ($WebProfile -ceq 'web24') {
+            $meta=Get-Content -LiteralPath (Join-Path $source 'project.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+            $hostTools=Resolve-ProbeTools -BusinessProfile (Get-BusinessProfile $meta)
+        } else { $hostTools=Resolve-ProbeTools }
         $record.tools=$hostTools
         if ($Mode -ne 'Build') {
             $guard=Join-Path ([IO.Path]::GetTempPath()) 'SelectorProbe-verification.lock'
