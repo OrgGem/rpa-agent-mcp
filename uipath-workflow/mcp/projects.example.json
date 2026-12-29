@@ -1,0 +1,12 @@
+[
+  {
+    "name": "orders-qa",
+    "approved": {
+      "UiPath.System.Activities": "23.10.6",
+      "UiPath.UIAutomation.Activities": "23.10.17"
+    },
+    "shareSource": false,
+    "shareResults": false,
+    "robotTargets": []
+  }
+]

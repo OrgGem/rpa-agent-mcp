@@ -1,0 +1,9 @@
+{
+  "project": "ref-demo",
+  "file": "Process.xaml",
+  "inputs": {
+    "in_Code": "FAIL",
+    "in_Attempt": 1
+  },
+  "expectedException": "System.InvalidOperationException"
+}

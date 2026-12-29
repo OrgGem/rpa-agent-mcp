@@ -1,0 +1,22 @@
+{
+  "project": "ref-2022",
+  "file": "Tests/CheckSettings.xaml",
+  "inputs": {},
+  "expected": {
+    "out_QueueName": "Orders_QA",
+    "out_MaxRetries": 1
+  },
+  "changes": [
+    {
+      "file": "Tests/CheckSettings.xaml",
+      "compose": {
+        "template": "Framework/InitAllSettings.xaml",
+        "idRef": "ReadRange_1",
+        "properties": {
+          "DisplayName": "Read test configuration",
+          "SheetName": "Settings"
+        }
+      }
+    }
+  ]
+}

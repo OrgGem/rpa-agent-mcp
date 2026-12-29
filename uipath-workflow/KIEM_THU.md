@@ -1,0 +1,117 @@
+# Kiểm thử UiPath Workflow MCP 3.1
+
+## Kết quả bản 3.1
+
+- TypeScript biên dịch thành công. Nhóm Node có 94 ca đạt, 0 lỗi và 1 ca bỏ qua do cần PowerShell thật. Kiểm tra giao thức dùng SDK qua stdio. Hai nhóm test CLI sinh mẫu dùng phản hồi mô phỏng. Không dùng kết quả này để khẳng định đã gọi thành công trên máy Windows.
+- Kiểm tra năm cấu hình gồm Windows và Windows-Legacy trên 2021.10, 2022.10 cùng Windows trên 2023.10. Bao gồm điều kiện bản vá 2021.10.6, phát hiện dùng nhầm package, tên assembly, trường activity, duyệt đường dẫn workflow, revision cũ, binding và kỳ vọng độc lập.
+- Đọc tĩnh metadata từ 26 bản package. Đối chiếu hai dự án cộng đồng trên 2021.10.4 Legacy và 2022.10.4 Windows với 20 và 16 XAML. Nhận diện System, UIAutomation, Excel và Testing ở cả hai dự án. Còn một cảnh báo thật về đường dẫn động trong Tests/GeneralTestCase.xaml của dự án 2021. Không thực thi mã của các dự án này. Xem [nguồn và phiên bản](REFRAMEWORK-DEPENDENCIES.md).
+- Một agent sử dụng bản 2021 qua stdio đã tạo riêng Tests/ReadSettings.xaml từ mẫu InitAllSettings, sửa DisplayName, kiểm tra lại hai bản và lập ca đối chiếu QueueName, MaxRetryNumber. Hash của project gốc giữ nguyên.
+- Gói có 22 tình huống Plan. Mỗi năm 2021 và 2022 có tám ca gồm cấu hình, tái sử dụng mẫu, ca thành công, lỗi nghiệp vụ, lỗi kỹ thuật, hết dữ liệu, lô xử lý và phương án recipe dự phòng. Năm 2023 có sáu ca cũ đã cập nhật cho API 3.1.
+- Phân tích tĩnh cấu trúc BrowserScope, nhánh Modern, iframe và selector động chỉ mô tả cách workflow tìm mục tiêu. Cần kiểm tra lại trong phiên trình duyệt được ủy quyền.
+
+## Nghiệm thu Windows còn lại
+
+1. Chọn máy Windows cài Studio và Robot đích. Kiểm tra report [tương thích](AUTHORING.md), nguồn package, phiên bản chính xác, quyền chạy và dữ liệu giả. Mở bản sao trong Designer, giữ đúng đích và thực hiện Validate Project.
+2. Với máy có uip đã cấu hình, chạy activity_schema Plan và Fetch cho một activity đã biết. So sánh ứng viên với schema trong Studio đích. Nếu khác nhau, chuyển sang mẫu đã lưu trong chính Studio đích. Không ép khớp bằng cách nâng package.
+3. Chạy lần lượt ref-config, ref-order, ref-reject, ref-system, ref-empty và ref-batch của đúng năm bằng hướng dẫn trong BUSINESS.md. Đối chiếu version, cliVersion, robotVersion và mã phiên bản thực tế của các gói. Giữ các trường hợp khách hàng riêng biệt.
+4. Thử thay MaxRetryNumber thành 0 trên một bản sao khác. Chuẩn bị ca mới. Lô phải trả success=1|business=1|system=2|retries=0|cleanup=True. Thử một bản sao thiếu khóa và kiểm tra System.InvalidOperationException. Không sửa kỳ vọng của ca chuẩn để chấp nhận kết quả lệch.
+5. Kiểm tra nhận diện lỗi khi trộn Studio và Robot khác dòng, sai gói, selector chưa xác minh, timeout và sự cố sau khi ghi. Chỉ báo Robot chạy khi bằng chứng của job hợp lệ.
+
+Các bước trên chưa được chạy trên Studio, CLI uip, PowerShell hoặc Robot thật cho phiên bản 3.1. Kết quả các bản trước dưới đây chỉ nhằm lưu lịch sử.
+
+---
+
+## Dữ liệu lịch sử của UiPath Workflow MCP 3.0
+
+## Phần mở rộng nghiệp vụ
+
+| Kiểm tra trên Linux | Kết quả và giới hạn |
+|---|---|
+| MCP và TypeScript | Lần chạy đầu 59/59 đạt. Sau khi bổ sung kiểm tra chẩn đoán, nhóm kiểm thử Node không gồm stdio đạt 57/57. Các nhóm này có ca trùng nhau. |
+| Lập kế hoạch | Sáu tệp examples đều tạo TEST_PLAN_READY. Mẫu normalize tạo và sửa child trong hai revision. |
+| Kiểm tra CoreWF | 8 ca Process, 10 lô State Machine. Khi chạy Main dùng thành phần thay thế Invoke Workflow File để nối đối số và gọi Process trong CoreWF. |
+| Đối chiếu kết quả | 13 ca kiểm tra workflow McpVerify với cùng cách gọi thay thế. Chín ca đúng được chấp nhận và bốn ca cố ý sai bị từ chối. |
+| Dùng qua agent | Agent đọc sơ đồ State Machine, tạo workflow mới, sửa biểu thức, lập ca `" ab9 "` thành `"AB9"` và giữ nguyên ba tệp nguồn. |
+| Chạy lại nhóm PowerShell | Cơ chế duyệt tự động chặn lần chạy chung do phát hiện kết nối tới dịch vụ chẩn đoán Visual Studio, chưa xác định dữ liệu gửi đi. Không tính lượt này là đạt. |
+
+Chưa nghiệm thu trên UiPath Studio hoặc Robot Windows. CoreWF, kiểm tra giao thức và các bản mô phỏng chưa kiểm chứng khả năng mở Designer, khôi phục package, publish, khởi động Robot hay tác động của activity lên hệ thống thật. Dùng [BUSINESS.md](BUSINESS.md) để nghiệm thu trên Windows. Lưu bằng chứng của từng job. Đối với project thật, kiểm tra thêm dữ liệu lặp, lỗi sau khi đã ghi, dừng quy trình và dọn dẹp.
+
+---
+
+## Dữ liệu tham chiếu từ SelectorProbe MCP 2.0
+
+### Kết quả kiểm tra trên Linux của bản 2.0
+
+| Tầng | Kết quả |
+|---|---|
+| TypeScript và giao thức | 43/43 kiểm thử đạt, gồm MCP SDK kết nối thật qua stdio với bản đóng gói độc lập, kiểm tra schema, sai profile, đường dẫn ngoài phạm vi, thiếu package, kế hoạch cũ, trạng thái trùng, ID hết hiệu lực và báo cáo sai. |
+| Sửa XAML | Cố tình đổi orders-panel thành orders-typo trên bản thử. Cả xaml_repair và project_check tự sửa được trên bản sao qua MCP. Tệp gốc giữ nguyên. PowerShell trên bản sao trả STATIC_OK. |
+| Cầu nối Robot | 33/33 kịch bản ngoại tuyến qua PowerShell với tiến trình Robot mô phỏng. Có kiểm tra khóa, timeout, nhập Unicode, thay đổi nguồn, gói và báo cáo. |
+| Studio CLI | 24/24 kịch bản PowerShell với CLI mô phỏng. Có kiểm tra manage cho hai gói strict, kết quả analyze, publish, lỗi manifest và package. |
+| Kiểm tra bằng chứng 1.2 | Chạy lại 60/60 ca dữ liệu tổng hợp cho Assert-Suite. |
+| Máy Windows | Chưa kiểm chứng Studio CLI, Windows PowerShell 5.1, khôi phục package, extension Edge hoặc Robot thật. Full trên Linux phải trả BLOCKED với windows_required. |
+
+Các số trên không cộng thành số ca Robot chạy thật. Kiểm tra lại bản phát hành từ thư mục giải nén bằng `node mcp/smoke.mjs --static`. Trên Windows cần chạy `node mcp/smoke.mjs --full`, đọc job.json, các verification.json và báo cáo từng suite. Đối chiếu 7 + 9 ca, 40 + 58 quan sát và 12 + 36 phép kiểm tra activity trong bộ probe. Quy trình MCP còn phải trả LAB_OK. Project nghiệp vụ cần bộ kiểm thử riêng.
+
+### Chạy lại từ mã nguồn
+
+Cần Node, npm và PowerShell. Từ thư mục mcp dùng các lệnh sau. Nếu dùng Linux, đặt SELECTORPROBE_PWSH tới tệp thực thi pwsh để kích hoạt cả kiểm tra tĩnh qua SDK.
+
+```powershell
+npm ci
+npm test
+node --test test/bridge.mock.mjs test/studio.mock.mjs
+```
+
+Hai tệp mock chỉ chạy với bản sao thử nghiệm và tiến trình mô phỏng. Dòng tổng của Node tính thêm hai nhóm cha, tương ứng 59 mục cho 57 ca. Không dùng dữ liệu tổng hợp để chấp nhận lần chạy Robot. Các ghi chú tiếp theo mô tả kết quả trước đó của lõi workflow 1.2.
+
+## Kiểm thử bộ workflow 1.2
+
+**Trạng thái G1 · Chờ chạy trên Windows.** Đã kiểm tra được các workflow và điều kiện ra quyết định. Khả năng nhận diện phần tử và thao tác trong Edge còn phải đo với Robot thật.
+
+## Trạng thái xác minh 1.2
+
+| Thành phần | Đã đo được |
+|---|---|
+| Lệnh Full | BLOCKED ở environment, mã thoát 2. Máy đang dùng là Linux. Studio CLI và Robot chưa chạy, chưa có NUPKG bàn giao. |
+| Lệnh Static | STATIC_OK với ba workflow, tám lời gọi Invoke Workflow File và bốn tệp nguồn được tính SHA-256. |
+| UiPath.CLI.Windows 23.10.9351.15515 | Thử chạy thật package analyze và package pack qua DLL của gói chính thức với cấu hình gốc. Cả hai dừng khi khởi động .NET ở mã 150 do thiếu Microsoft.WindowsDesktop.App 6.0 x64. Không có kết quả phân tích hoặc đóng gói. |
+| Kiểm tra cấu trúc PowerShell | 25/25 tình huống trên PowerShell 7, gồm một bản hợp lệ và 24 bản thay đổi có lỗi. |
+| Đối chiếu kết quả | 60/60 tình huống tổng hợp, gồm hai bộ hợp lệ và 58 trường hợp phải loại. Chạy lại bằng `powershell.exe -NoProfile -File .\tests\Test-Evidence.ps1`. |
+| Điều phối | Kiểm tra 15 tình huống trên bản sao có thay phần nhận diện máy và chương trình ngoài bằng tiến trình giả lập. Kiểm tra cả hai nhánh đóng gói, sai phiên bản, thiếu báo cáo, bấm sai form, thay gói lúc đang chạy và timeout. Kiểm tra thêm thao tác chặn chạy lại khi chưa rõ trạng thái cũ. |
+| RunSuite 1.2 | CoreWF nạp bản mới với 0 lỗi, 0 cảnh báo. Từ chối mã lượt sai và giữ nguyên báo cáo đã có. Đã kiểm tra truyền mã lượt xuyên suốt trên bản sao dùng dữ liệu giả lập. |
+
+Các lần chạy mô phỏng kiểm tra bộ điều phối và bộ đọc báo cáo. Chỉ số nghiệm thu Robot thật tại thời điểm đóng gói vẫn là **chưa chạy**. Trên Windows cần kiểm tra cả Windows PowerShell 5.1, chính sách máy, phiên desktop, Edge và khả năng lấy selector.
+
+## Kiểm tra XAML trên Linux
+
+Hai workflow SelectorProbe và VerifyResult giữ nguyên nội dung từ bản 1.1. Kết quả kiểm tra riêng của chúng được giữ lại. RunSuite được kiểm tra lại sau khi bổ sung mã lượt.
+
+
+| Hạng mục | Kết quả và phạm vi |
+|---|---|
+| Cấu hình | Project Windows/VB, 3 XAML, 2 dependency ghim phiên bản, không có lỗi đọc hoặc cảnh báo từ kiểm tra cấu hình |
+| CoreWF | Cả 3 XAML nạp được, ActivityValidationServices báo 0 lỗi và 0 cảnh báo. Trình nạp thử ánh xạ namespace ui tới các kiểu trong assembly UiPath. Đây là bước kiểm tra độc lập với Studio. |
+| Biểu thức | 444 biểu thức của SelectorProbe biên dịch riêng bằng .NET 6 với Option Strict On, 0 lỗi. Trình biên dịch có cảnh báo về API Windows và tham chiếu assembly. |
+| VerifyResult | 53/53 ca qua WorkflowInvoker trên tệp XAML giao kèm, dùng dữ liệu đầu vào tổng hợp. Bao gồm sai giá trị, số khớp, nhầm phần tử, sai bộ đếm, thiếu kỳ vọng và activity ngoài danh sách. |
+| SelectorProbe | 10/10 ca từ chối đầu vào qua WorkflowInvoker trên XAML giao kèm. Kiểm tra trạng thái, báo cáo trả ra, cờ xác minh và việc giữ nguyên tệp trùng tên. Không đi vào nhánh tương tác Edge. |
+| RunSuite | Đã thử logic tổng hợp trên bản sao với bước gọi Robot con được thay bằng kết quả giả lập. Dữ liệu đúng qua 7 và 9 ca. Dữ liệu có một lần bấm nhầm ở ca thứ ba làm cả hai luồng dừng sau hai ca đạt. |
+| Giao diện giữa các workflow | Đối chiếu tên, hướng và kiểu đối số của các lệnh Invoke Workflow File với tệp đích. |
+
+Không sử dụng công cụ điều khiển trình duyệt khác để chấm kết quả. Bản ZIP gồm project, tài liệu, bộ chạy PowerShell, kiểm tra hồi quy và máy chủ trang thử tĩnh. Các kết quả mô phỏng không được đóng gói làm bằng chứng chạy Robot.
+
+## Phiếu nghiệm thu trên máy thử
+
+Ghi phiên bản Studio, Robot, Edge và extension, tài khoản thử, phiên bản gói cùng đường dẫn báo cáo đã loại dữ liệu nhạy cảm.
+
+- [ ] Verify-Full.cmd trả mã 0, verification.json đúng runId có FULL_PASS, fullVerified=true và hai mã suite khác nhau. Kiểm tra mã gói, đường dẫn và phiên bản.
+- [ ] Studio khôi phục dependency và Validate Project thành công. Ghi riêng kết quả Analyzer, Publish và chạy bằng Robot.
+- [ ] UI Explorer của project nhận diện webctrl, thuộc tính url của trang, id, name, innertext và value của phần tử phù hợp.
+- [ ] RunSuite chỉ đọc đạt 7/7. Ca dương có 9 quan sát nhận dạng, 3 lần đọc trạng thái ban đầu, 0 lần bấm.
+- [ ] Ca duplicate trả 2 ứng viên và không bấm. Missing và wrongroot dừng đúng lý do.
+- [ ] RunSuite bật thao tác đạt 9/9. Mỗi ca dương có thêm 3 kiểm tra TypeInto, Click và GetText. Ca slow chờ phản hồi mà không bấm lại.
+- [ ] Mở một tab lab ở mode normal. Thử GetText với kỳ vọng “Tra cứu”, đổi thành “Sai nhãn” rồi để trống. Ba lần lần lượt phải trả VERIFIED_CURRENT_PAGE, ASSERTION_FAILED và OBSERVED_ONLY.
+- [ ] Mở tab ở mode duplicate và chọn lại bằng in_SelectedId trong chính tab này. Tải lại trang để đổi ID rồi thử lại ID cũ, yêu cầu không tự chuyển sang nút còn lại.
+- [ ] Chạy lại ở một phiên Edge mới độc lập. Đối chiếu selector đã lưu và các ID động. Ghi mức can thiệp cần thiết trên màn hình đích thật.
+
+Nếu có sai đích, dừng nhánh thao tác và kiểm tra báo cáo. Không suy ra tính ổn định trên ứng dụng khác từ kết quả của trang mẫu.

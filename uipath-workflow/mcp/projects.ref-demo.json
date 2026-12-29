@@ -1,0 +1,15 @@
+[
+  {
+    "name": "ref-demo",
+    "approved": {
+      "UiPath.System.Activities": "23.10.6"
+    },
+    "shareSource": true,
+    "shareResults": true,
+    "robotTargets": [
+      "Main.xaml",
+      "Process.xaml",
+      "Logic/NormalizeOrder.xaml"
+    ]
+  }
+]

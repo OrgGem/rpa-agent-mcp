@@ -1,0 +1,19 @@
+[
+  {
+    "name": "orders-qa",
+    "title": "Order Lookup QA",
+    "rootId": "orders-panel",
+    "rootTag": "DIV",
+    "tags": [
+      "BUTTON",
+      "SPAN",
+      "INPUT"
+    ],
+    "aliases": {
+      "order-search": "Tra cứu đơn",
+      "order-export": "Xuất danh sách"
+    },
+    "shareSelectors": false,
+    "shareText": false
+  }
+]

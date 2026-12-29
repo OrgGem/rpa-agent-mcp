@@ -1,0 +1,10 @@
+{
+  "project": "ref-2022",
+  "file": "Main.xaml",
+  "inputs": {
+    "in_Codes": "OK|REJECT|TRANSIENT|FAIL"
+  },
+  "expected": {
+    "out_Summary": "success=2|business=1|system=1|retries=2|cleanup=True"
+  }
+}

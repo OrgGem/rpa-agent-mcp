@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:s="clr-namespace:System;assembly=mscorlib" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib" xmlns:mva="clr-namespace:Microsoft.VisualBasic.Activities;assembly=System.Activities" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib" mva:VisualBasic.Settings="{x:Null}" x:Class="Process" mc:Ignorable="sap2010" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1">
+  <x:Members>
+    <x:Property Name="in_Code" Type="InArgument(x:String)"/>
+    <x:Property Name="in_Attempt" Type="InArgument(x:Int32)"/>
+    <x:Property Name="out_Status" Type="OutArgument(x:String)"/>
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>Microsoft.VisualBasic.Activities</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Xaml</AssemblyReference>
+      <AssemblyReference>WindowsBase</AssemblyReference>
+      <AssemblyReference>PresentationCore</AssemblyReference>
+      <AssemblyReference>PresentationFramework</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Process · classify one synthetic item" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable Name="itemCode" x:TypeArguments="x:String"/>
+      <Variable Name="attempt" x:TypeArguments="x:Int32"/>
+    </Sequence.Variables>
+    <Assign DisplayName="Set itemCode" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[itemCode]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(in_Code, String.Empty).Trim().ToUpperInvariant()]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Set attempt" sap2010:WorkflowViewState.IdRef="Assign_2">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:Int32">[attempt]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:Int32">[System.Math.Max(1, in_Attempt)]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <If DisplayName="Reject invalid input" Condition="[itemCode &lt;&gt; &quot;OK&quot; AndAlso itemCode &lt;&gt; &quot;TRANSIENT&quot; AndAlso itemCode &lt;&gt; &quot;FAIL&quot;]" sap2010:WorkflowViewState.IdRef="If_1">
+      <If.Then>
+        <Sequence DisplayName="Reject invalid input · yes" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <Throw DisplayName="Stop this item without a retry" Exception="[New UiPath.Core.BusinessRuleException(&quot;DEMO_REJECTED&quot;)]" sap2010:WorkflowViewState.IdRef="Throw_1"/>
+        </Sequence>
+      </If.Then>
+    </If>
+    <If DisplayName="Simulate a technical failure" Condition="[itemCode = &quot;FAIL&quot; OrElse (itemCode = &quot;TRANSIENT&quot; AndAlso attempt = 1)]" sap2010:WorkflowViewState.IdRef="If_2">
+      <If.Then>
+        <Sequence DisplayName="Simulate a technical failure · yes" sap2010:WorkflowViewState.IdRef="Sequence_3">
+          <Throw DisplayName="Synthetic application failure" Exception="[New System.InvalidOperationException(&quot;DEMO_SYSTEM&quot;)]" sap2010:WorkflowViewState.IdRef="Throw_2"/>
+        </Sequence>
+      </If.Then>
+    </If>
+    <Assign DisplayName="Complete the synthetic operation" sap2010:WorkflowViewState.IdRef="Assign_3">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[out_Status]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">["SUCCESS"]</InArgument>
+      </Assign.Value>
+    </Assign>
+  </Sequence>
+</Activity>

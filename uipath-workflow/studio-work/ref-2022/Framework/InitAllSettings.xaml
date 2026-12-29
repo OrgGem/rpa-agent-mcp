@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" VisualBasic.Settings="{x:Null}" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" x:Class="InitAllSettings" mc:Ignorable="sap2010" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1">
+  <x:Members>
+    <x:Property Name="out_QueueName" Type="OutArgument(x:String)"/>
+    <x:Property Name="out_MaxRetries" Type="OutArgument(x:Int32)"/>
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Linq.Expressions</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>System.Runtime.Extensions</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Read and validate local settings" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable Name="settings" x:TypeArguments="sd:DataTable"/>
+      <Variable Name="limitValue" x:TypeArguments="x:String"/>
+    </Sequence.Variables>
+    <ui:ReadRange DisplayName="Read Settings from the workbook" WorkbookPath="Data\Config.xlsx" SheetName="Settings" Range="{x:Null}" AddHeaders="True" DataTable="[settings]" sap2010:WorkflowViewState.IdRef="ReadRange_1"/>
+    <If DisplayName="Require one row for each key" Condition="[settings Is Nothing OrElse Not settings.Columns.Contains(&quot;Name&quot;) OrElse Not settings.Columns.Contains(&quot;Value&quot;) OrElse settings.Select(&quot;[Name] = 'QueueName'&quot;).Length &lt;&gt; 1 OrElse settings.Select(&quot;[Name] = 'MaxRetryNumber'&quot;).Length &lt;&gt; 1]" sap2010:WorkflowViewState.IdRef="If_1">
+      <If.Then><Throw Exception="[New System.InvalidOperationException(&quot;Missing or duplicate settings&quot;)]" sap2010:WorkflowViewState.IdRef="Throw_1"/></If.Then>
+    </If>
+    <Assign DisplayName="Read queue label" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[out_QueueName]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[settings.Select("[Name] = 'QueueName'")(0)("Value").ToString().Trim()]</InArgument></Assign.Value>
+    </Assign>
+    <Assign DisplayName="Read retry limit" sap2010:WorkflowViewState.IdRef="Assign_2">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[limitValue]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[settings.Select("[Name] = 'MaxRetryNumber'")(0)("Value").ToString().Trim()]</InArgument></Assign.Value>
+    </Assign>
+    <If DisplayName="Guard local retry budget" Condition="[String.IsNullOrWhiteSpace(out_QueueName) OrElse limitValue.Length &lt;&gt; 1 OrElse Not &quot;0123&quot;.Contains(limitValue)]" sap2010:WorkflowViewState.IdRef="If_2">
+      <If.Then><Throw Exception="[New System.InvalidOperationException(&quot;Invalid settings&quot;)]" sap2010:WorkflowViewState.IdRef="Throw_2"/></If.Then>
+    </If>
+    <Assign DisplayName="Return retry limit" sap2010:WorkflowViewState.IdRef="Assign_3">
+      <Assign.To><OutArgument x:TypeArguments="x:Int32">[out_MaxRetries]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:Int32">[CInt(limitValue)]</InArgument></Assign.Value>
+    </Assign>
+  </Sequence>
+</Activity>

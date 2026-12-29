@@ -1,0 +1,10 @@
+mcp/node_modules/
+mcp/dist/
+mcp/scopes.json
+mcp/projects.json
+studio-work/*
+!studio-work/ref-demo/
+!studio-work/ref-2021/
+!studio-work/ref-2022/
+*.nupkg
+.local/

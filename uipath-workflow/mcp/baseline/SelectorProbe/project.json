@@ -1,0 +1,68 @@
+{
+  "name": "SelectorProbe",
+  "projectId": "28599015-8a29-486e-b2ef-76df6a7ff580",
+  "description": "Native web selector discovery and verification. Windows / VB / UiPath 2023.10.",
+  "main": "SelectorProbe.xaml",
+  "dependencies": {
+    "UiPath.System.Activities": "[23.10.6]",
+    "UiPath.UIAutomation.Activities": "[23.10.17]"
+  },
+  "webServices": [],
+  "entitiesStores": [],
+  "schemaVersion": "4.0",
+  "studioVersion": "23.10.15.0",
+  "projectVersion": "1.2.0",
+  "runtimeOptions": {
+    "autoDispose": false,
+    "netFrameworkLazyLoading": false,
+    "isPausable": true,
+    "isAttended": false,
+    "requiresUserInteraction": true,
+    "supportsPersistence": false,
+    "workflowSerialization": "DataContract",
+    "excludedLoggedData": [
+      "Private:*",
+      "*password*",
+      "*Selector*",
+      "*payload*"
+    ],
+    "executionType": "Workflow",
+    "readyForPiP": false,
+    "startsInPiP": false,
+    "mustRestoreAllDependencies": true,
+    "pipType": "ChildSession"
+  },
+  "designOptions": {
+    "projectProfile": "Developement",
+    "outputType": "Process",
+    "libraryOptions": {
+      "includeOriginalXaml": false,
+      "privateWorkflows": []
+    },
+    "processOptions": {
+      "ignoredFiles": []
+    },
+    "fileInfoCollection": [],
+    "modernBehavior": true,
+    "saveToCloud": false
+  },
+  "expressionLanguage": "VisualBasic",
+  "entryPoints": [
+    {
+      "filePath": "SelectorProbe.xaml",
+      "uniqueId": "d99024bf-9992-41fd-87de-ca96040b4f03",
+      "input": [],
+      "output": []
+    },
+    {
+      "filePath": "RunSuite.xaml",
+      "uniqueId": "7a7ea98f-fdc0-4dd4-b28b-151714a67a3e",
+      "input": [],
+      "output": []
+    }
+  ],
+  "isTemplate": false,
+  "templateProjectData": {},
+  "publishData": {},
+  "targetFramework": "Windows"
+}

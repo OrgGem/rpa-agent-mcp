@@ -1,0 +1,9 @@
+{
+  "project": "ref-demo",
+  "file": "Process.xaml",
+  "inputs": {
+    "in_Code": "REJECT",
+    "in_Attempt": 1
+  },
+  "expectedException": "UiPath.Core.BusinessRuleException"
+}

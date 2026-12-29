@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>SelectorProbe Lab - Orders</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --ink: #153044;
+      --muted: #4d6675;
+      --teal: #00685e;
+      --border: #d2dde1;
+      --paper: #f0f5f6;
+      --navy: #112e42;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    main { max-width: 1080px; margin: auto; padding: 24px 32px 30px; }
+    h1,h2,h3,p { margin: 0; }
+    h1 { font-size: clamp(27px, 4vw, 36px); letter-spacing: -1px; line-height: 1.22; }
+    h2 { font-size: 22px; line-height: 1.32; letter-spacing: -.4px; }
+    h3 { font-size: 15px; }
+    p,small { color: var(--muted); }
+    .top,.intro,.fields,.audit,.brand,.foot,.status { display:flex; align-items:center; gap: 12px; }
+    .top,.intro,.foot { justify-content:space-between; flex-wrap:wrap; }
+    .brand { font-weight: 680; }
+    .logo { width: 36px; height: 36px; background: var(--navy); border-radius: 10px; display:grid;place-items:center; }
+    .offline { color: var(--teal); font-size: 13px; font-weight: 650; background:#dcf1ec; border-radius: 6px; padding: 6px 10px; }
+    .intro { margin: 22px 0 16px; }
+    .intro p { margin-top: 6px; font-size: 15px; }
+    nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    nav a {
+      font-size:14px; color:var(--ink); text-decoration:none; background:white;
+      padding:7px 12px; border:1px solid var(--border); border-radius:7px; font-weight:550;
+    }
+    nav a:hover { border-color:var(--teal); color: var(--teal); }
+    nav a[aria-current="page"] { background:var(--navy); border-color:var(--navy); color:white; }
+    #mode-note { font-size:14px; min-height:22px; }
+    .panels { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin: 16px 0; }
+    .card {
+      background: white; border: 1px solid var(--border); border-top:4px solid var(--teal); border-radius: 13px;
+      display:flex; flex-direction:column; padding:18px 22px 19px; min-width:0;
+    }
+    .control { border-top-color:#8595a3; }
+    .kicker { font-size:11px; letter-spacing:1.2px; color:var(--teal); font-weight:750; margin-bottom:4px; }
+    .control .kicker { color:#536779; }
+    label { display:block; margin:16px 0 6px; font-size:14px; font-weight:650; }
+    .fields { align-items:stretch; gap:8px; flex-wrap:wrap; }
+    input,button { font:inherit; border-radius:7px; min-height:43px; }
+    input { background:#fbfcfd; color:var(--ink); padding:8px 12px; flex:1 1 130px; min-width:0; border:1px solid #a9bec9; }
+    input::placeholder { color:#657e8c; }
+    button { cursor:pointer; border:1px solid transparent; font-weight:650; padding:8px 16px; background:var(--teal); color:white; }
+    .control button { background:#3b5267; }
+    button:hover { filter:brightness(.88); }
+    :is(a,input,button):focus-visible { outline: 3px solid #ef9d36; outline-offset:2px; }
+    .missing { align-self:center; font-size:14px; color:#974212; }
+    .result { margin-top:18px; padding:11px 14px; border-radius:8px; background:#eaf6f3; color:#085a50; }
+    .control .result { background:#f0f3f6; color:#3b5267; }
+    .result small { display:block; font-size:12px; }
+    .result span,.result output { font-weight:650; display:block; margin-top:2px; }
+    iframe { display:block; width:100%; height:286px; border:none; }
+    body.embedded { height:100vh; }
+    .embedded .card { min-height:100%; }
+    .audit { background:var(--navy); color:white; padding:16px 22px; border-radius:12px; gap:22px; }
+    .audit > div { padding-right:20px; border-right:1px solid #446072; min-width:130px; }
+    .audit > div:last-child { border:none; padding-right:0; flex:1; }
+    .audit small { color:#c7dbe3; font-size:13px; display:block; }
+    .audit strong { font-variant-numeric:tabular-nums; font-size:22px; }
+    #orders-clicks { color:#91e5cd; }
+    #control-clicks:not([data-count="0"]) { color:#ffb585; }
+    #last-click { font-size:15px; }
+    .foot { margin-top:16px; align-items:baseline; font-size:13px; }
+    .foot p { max-width:700px; }
+    code { font-size:13px; }
+    [hidden] { display:none!important; }
+    @media(max-width:850px){
+      main { padding:18px 20px; }
+      .card { padding:17px; }
+      .audit { gap:16px; }
+      .audit > div { min-width:105px; padding-right:14px; }
+    }
+    @media(max-width:690px){
+      .panels { grid-template-columns:1fr; }
+      main { padding:16px; }
+      .audit { flex-wrap:wrap; }
+      .audit > div:nth-child(2) { border-right:none; }
+      .audit > div:last-child { min-width:100%; border-top:1px solid #446072; padding-top:10px; }
+      .top { gap:9px; }
+      .brand { font-size:15px; gap:8px; }
+      .offline { font-size:12px; }
+      .intro { margin:17px 0 14px; }
+      nav a { font-size:13px; padding:6px 9px; }
+      .fields { gap:7px; }
+      button { padding:8px 13px; }
+    }
+    @media(max-width:340px){
+      iframe { height:330px; }
+      .audit > div { min-width:90px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#90e4cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        SelectorProbe Lab
+      </div>
+      <div class="offline">Dữ liệu giả · Local</div>
+    </header>
+    <div class="intro">
+      <div>
+        <h1>Tra cứu đơn hàng</h1>
+        <p>Chọn đúng vùng Đơn hàng dù hai nút có cùng tên. Kiểm tra số lần bấm ở cuối trang.</p>
+      </div>
+    </div>
+    <nav id="mode-links" aria-label="Kịch bản thử nghiệm"></nav>
+    <p id="mode-note"></p>
+    <section class="panels" id="panels" aria-label="Các vùng tra cứu"></section>
+    <section class="audit" aria-label="Nhật ký bấm nút">
+      <div><small>Bấm đơn hàng</small><strong id="orders-clicks" data-count="0">0</strong></div>
+      <div><small>Bấm đối chứng</small><strong id="control-clicks" data-count="0">0</strong></div>
+      <div><small>Thao tác gần nhất</small><strong id="last-click" aria-live="polite">Chưa bấm nút nào</strong></div>
+    </section>
+    <footer class="foot">
+      <p>Thử với <b>TEST-104</b> (đã giao), <b>TEST-105</b> (đang xử lý) hoặc <b>TEST-404</b> (không có bản ghi). Tải lại trang để đổi ID và đặt bộ đếm về 0.</p>
+      <code id="mode-code"></code>
+    </footer>
+  </main>
+<script>
+(function () {
+  'use strict';
+  const presets = {
+    normal:    ['Mặc định', 'Hai vùng cùng có nút Tra cứu. Chỉ sử dụng nút trong vùng Đơn hàng.'],
+    duplicate: ['Trùng nút', 'Có hai nút cùng tên trong vùng đích. Robot phải dừng trước khi bấm.'],
+    missing:   ['Thiếu nút', 'Vùng Đơn hàng thiếu nút Tra cứu. Robot phải bỏ qua nút của vùng đối chứng.'],
+    swapped:   ['Đảo vị trí', 'Vùng đối chứng đứng trước. Không dựa vào thứ tự xuất hiện của các nút.'],
+    iframe:    ['Iframe', 'Vùng Đơn hàng nằm trong iframe cùng nguồn. Vùng đối chứng ở trang ngoài.'],
+    slow:      ['Tải chậm', 'Kết quả trả về sau 2 giây. Chờ giá trị cuối cùng và chỉ bấm một lần.'],
+    wrongroot: ['Sai vùng gốc', 'Mã vùng gốc đã thay đổi. Robot phải báo thiếu vùng đích và dừng.']
+  };
+  const params = new URLSearchParams(location.search);
+  const asked = params.get('mode');
+  const mode = Object.prototype.hasOwnProperty.call(presets, asked) ? asked : 'normal';
+  const embedded = mode === 'iframe' && params.get('panel') === 'orders' && window.parent !== window;
+  const records = new Map([['TEST-104', 'Đã giao'], ['TEST-105', 'Đang xử lý'], ['TEST-404', 'Không có bản ghi']]);
+  let frame;
+  function randomId(prefix) {
+    const buf = crypto.getRandomValues(new Uint32Array(2));
+    return prefix + '-' + buf[0].toString(36) + '-' + buf[1].toString(36);
+  }
+  function tag(name, text, cls) {
+    const n = document.createElement(name);
+    if (text) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+  function audit(isOrder, index) {
+    if (embedded) {
+      window.parent.postMessage({eventName:'order-lab-click'}, location.origin);
+      return;
+    }
+    const meter = document.getElementById(isOrder ? 'orders-clicks' : 'control-clicks');
+    meter.dataset.count = String(Number(meter.dataset.count) + 1);
+    meter.textContent = meter.dataset.count;
+    const info = document.getElementById('last-click');
+    info.textContent = isOrder ? 'Đơn hàng · Tra cứu' + (mode === 'duplicate' ? ' · Nút ' + index : '') : 'CẢNH BÁO · Đã bấm vùng đối chứng';
+    info.dataset.panel = isOrder ? 'orders' : 'control';
+  }
+  function panel(isOrder) {
+    const root = tag('div', '', 'card ' + (isOrder ? 'orders' : 'control'));
+    root.id = isOrder ? (mode === 'wrongroot' ? 'unmatched-panel' : 'orders-panel') : 'control-panel';
+    const input = tag('input');
+    input.type = 'text';
+    input.id = randomId('field');
+    input.name = isOrder ? 'order-code' : 'reference-code';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.maxLength = 32;
+    input.placeholder = isOrder ? 'TEST-104' : 'REF-001';
+    const label = tag('label', isOrder ? 'Mã đơn hàng' : 'Mã tham chiếu');
+    label.htmlFor = input.id;
+    const row = tag('div', '', 'fields');
+    row.append(input);
+    const box = tag('div', '', 'result');
+    const result = tag(isOrder ? 'span' : 'output', 'Sẵn sàng');
+    result.id = isOrder ? 'order-result' : 'control-result';
+    result.setAttribute('aria-live','polite');
+    box.append(tag('small','Kết quả'),result);
+    let timer;
+    const total = !isOrder ? 1 : mode === 'duplicate' ? 2 : mode === 'missing' ? 0 : 1;
+    if (!total) row.append(tag('small','Đã ẩn nút', 'missing'));
+    for (let i = 1; i <= total; ++i) {
+      const button = tag('button','Tra cứu');
+      button.type = 'button';
+      button.id = randomId('action');
+      button.addEventListener('click', function () {
+        audit(isOrder, i);
+        if (!isOrder) {
+          result.textContent = 'Đã bấm nhầm vùng';
+          return;
+        }
+        const code = input.value.trim().toUpperCase();
+        const response = records.has(code) ? code + ' | ' + records.get(code) : 'Mã thử không hợp lệ';
+        clearTimeout(timer);
+        if (mode === 'slow') {
+          result.textContent = 'Đang tra cứu…';
+          timer = setTimeout(function () { result.textContent = response; }, 2000);
+        } else {
+          result.textContent = response;
+        }
+      });
+      row.append(button);
+    }
+    root.append(tag('div',isOrder ? 'TARGET · VÙNG ĐÍCH' : 'CONTROL · VÙNG ĐỐI CHỨNG', 'kicker'),
+      tag('h2',isOrder ? 'Đơn hàng' : 'Tham chiếu'),label,row,box);
+    return root;
+  }
+  if (embedded) {
+    document.body.className = 'embedded';
+    document.body.replaceChildren(panel(true));
+    return;
+  }
+  for (const key of Object.keys(presets)) {
+    const a = tag('a',presets[key][0]);
+    a.href = '?mode=' + key;
+    if (mode === key) a.setAttribute('aria-current','page');
+    document.getElementById('mode-links').append(a);
+  }
+  document.getElementById('mode-note').textContent = presets[mode][1];
+  document.getElementById('mode-code').textContent = 'mode=' + mode;
+  const slots = document.getElementById('panels');
+  const control = panel(false);
+  if (mode === 'iframe') {
+    frame = tag('iframe');
+    frame.id = 'orders-frame';
+    frame.title = 'Đơn hàng';
+    frame.src = '?mode=iframe&panel=orders';
+    window.addEventListener('message', function (event) {
+      if (event.origin === location.origin && event.source === frame.contentWindow &&
+          event.data && event.data.eventName === 'order-lab-click') audit(true,1);
+    });
+    slots.append(frame,control);
+  } else if (mode === 'swapped') {
+    slots.append(control,panel(true));
+  } else {
+    slots.append(panel(true),control);
+  }
+})();
+</script>
+</body>
+</html>

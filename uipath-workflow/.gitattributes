@@ -1,0 +1,5 @@
+# Preserve the exact distribution bytes used by the MCP integrity checks.
+*.xaml -text
+*.ps1 -text
+*.html -text
+**/project.json -text

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "ref-2021",
+    "approved": {
+      "UiPath.System.Activities": "21.10.6",
+      "UiPath.Excel.Activities": "2.11.4"
+    },
+    "shareSource": true,
+    "shareResults": true,
+    "robotTargets": [
+      "Main.xaml",
+      "Process.xaml",
+      "Logic/NormalizeOrder.xaml",
+      "Framework/InitAllSettings.xaml"
+    ]
+  },
+  {
+    "name": "ref-2022",
+    "approved": {
+      "UiPath.System.Activities": "22.10.8",
+      "UiPath.Excel.Activities": "2.16.4"
+    },
+    "shareSource": true,
+    "shareResults": true,
+    "robotTargets": [
+      "Main.xaml",
+      "Process.xaml",
+      "Logic/NormalizeOrder.xaml",
+      "Framework/InitAllSettings.xaml"
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "project": "ref-2021",
+  "file": "Process.xaml",
+  "inputs": {
+    "in_Code": "OK",
+    "in_Attempt": 1
+  },
+  "expected": {
+    "out_Status": "SUCCESS"
+  }
+}
