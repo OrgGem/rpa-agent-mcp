@@ -23,7 +23,29 @@ type Candidate = {
   verified: boolean;
 };
 type Check = { activity: string; passed: boolean; reason: string };
+// Robot exception messages, raw selectors and labels must stay on the worker.
+const probeSteps = new Map([
+  ['Attach existing browser', 'ATTACH_BROWSER'],
+  ['Open Edge with UiPath extension', 'OPEN_BROWSER'],
+  ['Enter current browser scope', 'BROWSER_SCOPE'],
+  ['Find every matching root in document body', 'FIND_ROOT'],
+  ['Count candidates with Find Children', 'FIND_CHILDREN'],
+  ['Capture up to 20 native candidates', 'LIST_CANDIDATES'],
+  ['Read native selector and identity', 'READ_SELECTOR'],
+  ['Resolve saved selector with Find Element', 'RESOLVE_ELEMENT'],
+  ['Extract with GetText', 'GET_TEXT'],
+  ['Extract with GetAttribute', 'GET_ATTRIBUTE'],
+]);
+const probeErrors = new Set([
+  'UiPath.Core.UninitializedNodeException',
+  'UiPath.Core.SelectorNotFoundException',
+  'UiPath.Core.InvalidSelectorException',
+  'UiPath.Core.ElementOperationException',
+  'System.TimeoutException',
+]);
+export type RobotDiagnostic = { step: string; errorType: string };
 export type ProbeResult = {
+  robotDiagnostic?: RobotDiagnostic;
   state: string;
   verified: boolean;
   matchCount: number;
@@ -379,8 +401,13 @@ export function validateEvidence(report: unknown, request: ProbeRequest, started
   }
 
   requireEvidence(failures.has(state) && r.verified === false);
-  if (state === 'ROBOT_ERROR') str(r.errorType, true);
-  else fields(r, { errorType: 'System.InvalidOperationException' });
+  if (state === 'ROBOT_ERROR') {
+    const error = str(r.errorType, true);
+    result.robotDiagnostic = {
+      step: probeSteps.get(step) ?? 'OTHER',
+      errorType: probeErrors.has(error) ? error : 'OTHER',
+    };
+  } else fields(r, { errorType: 'System.InvalidOperationException' });
 
   if (lab && negative && state !== 'ROBOT_ERROR') {
     requireEvidence(state === negative && !actual && passes === 0 && !checks.length);

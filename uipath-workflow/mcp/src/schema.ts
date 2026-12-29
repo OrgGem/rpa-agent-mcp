@@ -296,6 +296,80 @@ export async function prepareActivity(
   };
 }
 
+// A declaration identifies a VB slot, never proof that Find Element populated it.
+// Reject shadowed names and unsupported declaration/scope shapes conservatively.
+function declaredElement(root: Element, context: Element, name: string) {
+  if (!/^[A-Za-z_]\w{0,99}$/.test(name) || /^(Nothing|True|False|Me|MyBase|MyClass)$/i.test(name))
+    return false;
+  const declarations = all(root).filter(
+    (n) =>
+      /^(Variable|Property|DelegateInArgument|DelegateOutArgument)$/.test(n.localName ?? '') &&
+      n.getAttribute('Name')?.toLowerCase() === name.toLowerCase(),
+  );
+  if (declarations.length !== 1) return false;
+  const decl = declarations[0],
+    section = decl.parentElement,
+    owner = section?.parentElement;
+  if (!section || !owner) return false;
+  const variable =
+    decl.namespaceURI === NS &&
+    decl.localName === 'Variable' &&
+    section.namespaceURI === NS &&
+    section.localName === 'Sequence.Variables' &&
+    owner.namespaceURI === NS &&
+    owner.localName === 'Sequence';
+  const argument =
+    decl.namespaceURI === X &&
+    decl.localName === 'Property' &&
+    section.namespaceURI === X &&
+    section.localName === 'Members' &&
+    owner === root;
+  const type = variable
+    ? decl.getAttributeNS(X, 'TypeArguments')
+    : argument
+      ? /^InArgument\(([^()]+)\)$/.exec(decl.getAttribute('Type') ?? '')?.[1]
+      : '';
+  const prefix = /^([\w.-]+):UiElement$/.exec(type ?? '')?.[1];
+  if (!prefix || decl.lookupNamespaceURI(prefix) !== UI) return false;
+  for (let scope: Element | null = context; scope; scope = scope.parentElement)
+    if (scope === owner) return true;
+  return false;
+}
+
+function bindJsElement(root: Element, context: Element, item: Element, name: string) {
+  const ensure = (ok: boolean) => requireOk(ok, 'TARGET_TEMPLATE_REQUIRED', 'compose');
+  const classic = item.namespaceURI === UI && item.localName === 'InjectJsScript';
+  const modern = (item.namespaceURI === UI || item.namespaceURI === UI + '/uix') &&
+    item.localName === 'NInjectJsScript';
+  ensure(classic || modern);
+  // A nonempty second targeting strategy may refer to a different UI node.
+  const targetField = /Target|Selector|Anchor|^(?:InputElement|Element|ImageBase64|CVText|NativeText)$/;
+  const parts = elements(item).filter((e) => targetField.test((e.localName ?? '').split('.').at(-1)!));
+  ensure(parts.length === (classic ? 1 : 0));
+  let slot = item;
+  if (classic) {
+    const prop = parts[0],
+      children = elements(prop);
+    ensure(prop.namespaceURI === UI && prop.localName === 'InjectJsScript.Target' && children.length === 1);
+    slot = children[0];
+    ensure(slot.namespaceURI === UI && slot.localName === 'Target' && !elements(slot).length);
+  }
+  const fields = (classic ? ['Element'] : ['InputElement', 'Element']).filter((k) => slot.hasAttribute(k));
+  ensure(fields.length === 1);
+  for (const node of classic ? [item, slot] : [slot]) {
+    for (const attr of Array.from(node.attributes)) {
+      if (attr.namespaceURI === XMLNS || !targetField.test(attr.localName ?? '')) continue;
+      const value = attr.value.trim(),
+        nil = /^\{([\w.-]+):Null\}$/.exec(value);
+      ensure(
+        !value || /^\[\s*Nothing\s*\]$/i.test(value) || (!!nil && node.lookupNamespaceURI(nil[1]) === X),
+      );
+    }
+  }
+  requireOk(declaredElement(root, context, name), 'TARGET_ELEMENT_REQUIRED', 'compose');
+  slot.setAttribute(fields[0], '[' + name + ']');
+}
+
 // A saved Studio workflow in this snapshot supplies the container, imports, scopes, Designer metadata and bindings.
 export function composeXml(text: string, op: NonNullable<Compose>, candidate?: Candidate, newClass?: string) {
   const root = parseXml(text);
@@ -330,7 +404,10 @@ export function composeXml(text: string, op: NonNullable<Compose>, candidate?: C
   }
   const allowed = candidate?.fields ?? allowedAttrs(item);
   const changes = Object.entries(op.properties ?? {});
-  requireOk(candidate || changes.length > 0 || newClass, 'NO_CHANGES', 'compose');
+  if (op.targetElement !== undefined) {
+    requireOk(changes.length === 0, 'TARGET_TEMPLATE_REQUIRED', 'compose');
+    bindJsElement(root, parent, item, op.targetElement);
+  } else requireOk(candidate || changes.length > 0 || newClass, 'NO_CHANGES', 'compose');
   for (const [key, value] of changes) {
     requireOk(
       (allowed.includes(key) || key === 'DisplayName') &&

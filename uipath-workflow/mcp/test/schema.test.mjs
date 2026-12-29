@@ -177,3 +177,120 @@ test('Invoke Code is bound only to an existing Code attribute in a saved scope',
     code: 'UNKNOWN_ACTIVITY_PROPERTY',
   });
 });
+
+const idRef = 'Inject_1';
+const bind = { idRef, targetElement: 'webNode' };
+const slot = 'sap:WorkflowViewState.IdRef="Inject_1" ExecutionWorld="Page"';
+const declaration =
+  '<Sequence.Variables><Variable x:TypeArguments="u:UiElement" Name="webNode"/></Sequence.Variables>';
+const classic = `<u:InjectJsScript ${slot}><u:InjectJsScript.Target><u:Target Element="{x:Null}" Selector="{x:Null}" TimeoutMS="900"/></u:InjectJsScript.Target></u:InjectJsScript>`;
+function jsWorkflow(action, variables = declaration, members = '') {
+  return `<Activity x:Class="Main" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+      xmlns:u="${uri}" xmlns:n="${uri}/uix" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:sap="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation">
+      ${members}<Sequence sap:WorkflowViewState.IdRef="Seq_1">${variables}${action}</Sequence></Activity>`;
+}
+
+test('bind the existing Classic Inject JS target on a private revision only', async (t) => {
+  const base = job(t);
+  const project = 'orders';
+  const dir = join(base, 'studio-work', project);
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(join(base, 'mcp'));
+  const approved = { 'UiPath.UIAutomation.Activities': '24.10.12' };
+  writeFileSync(join(base, 'mcp/projects.json'), JSON.stringify([{ name: project, approved }]));
+  const original = jsWorkflow(classic);
+  writeFileSync(join(dir, 'Main.xaml'), original);
+  writeFileSync(
+    join(dir, 'project.json'),
+    JSON.stringify({
+      name: 'Orders',
+      main: 'Main.xaml',
+      expressionLanguage: 'VisualBasic',
+      targetFramework: 'Windows',
+      studioVersion: '24.10.10.0',
+      dependencies: { 'UiPath.UIAutomation.Activities': '[24.10.12]' },
+      designOptions: { outputType: 'Process' },
+    }),
+  );
+  const out = job(t);
+  const engine = new Engine(base, undefined, out);
+  const { baseHash } = await engine.call('workflow_open', { project });
+  const req = { project, file: 'Main.xaml', baseHash };
+  const bad = await engine.call('workflow_write', { ...req, compose: { idRef, targetElement: '[webNode]' } });
+  assert.equal(bad.code, 'INVALID_ARGUMENT');
+  const r = await engine.call('workflow_write', { ...req, compose: bind });
+  assert.equal(r.code, 'REVISION_CREATED');
+  assert.equal(r.verified, false);
+  assert.ok(r.inspection.browser.warnings.includes('INJECT_JS_ELEMENT_REQUIRES_RUNTIME'));
+  const revised = readFileSync(join(out, r.revision, 'src/Main.xaml'), 'utf8');
+  assert.match(revised, /<u:Target Element="\[webNode\]" Selector="\{x:Null\}" TimeoutMS="900"/);
+  assert.match(revised, /ExecutionWorld="Page"/);
+  assert.equal(readFileSync(join(dir, 'Main.xaml'), 'utf8'), original);
+  assert.equal((await engine.call('workflow_open', { project })).baseHash, baseHash);
+});
+
+test('bind a Modern template or CLI slot to an existing UiElement argument in scope', () => {
+  const members = '<x:Members><x:Property Name="webNode" Type="InArgument(u:UiElement)"/></x:Members>';
+  const modern = `<n:NInjectJsScript ${slot} InputElement="[Nothing]"/>`;
+  const revised = composeXml(jsWorkflow(modern, '', members), bind);
+  const other = composeXml(jsWorkflow(modern.replace('n:NInjectJsScript', 'u:NInjectJsScript')), bind);
+  assert.ok(other.includes('InputElement="[webNode]"'));
+  assert.match(revised, /InputElement="\[webNode\]"/);
+  const cli = extractActivity(
+    `<n:NInjectJsScript xmlns:n="${uri}/uix" Element=""/>`,
+    'UiPath.UIAutomationNext.Activities.NInjectJsScript',
+    false,
+  );
+  const inserted = composeXml(jsWorkflow(''), { idRef: 'Seq_1', targetElement: 'webNode' }, cli);
+  assert.match(inserted, /<n:NInjectJsScript .*Element="\[webNode\]"/);
+});
+
+test('decline absent, ambiguous or populated slots and competing selector or anchor metadata', () => {
+  for (const action of [
+    `<u:InjectJsScript ${slot}/>`,
+    `<n:NInjectJsScript ${slot} Target="saved" InputElement=""/>`,
+    `<n:NInjectJsScript ${slot} NativeText="saved" InputElement=""/>`,
+    `<n:NInjectJsScript ${slot} InputElement="" Element=""/>`,
+    `<n:NInjectJsScript ${slot} InputElement=""><n:NInjectJsScript.Target><n:TargetAnchorable/></n:NInjectJsScript.Target></n:NInjectJsScript>`,
+    `<n:NInjectJsScript ${slot} xmlns:n="urn:wrong" InputElement=""/>`,
+    `<n:NClick ${slot} InputElement=""/>`,
+    classic.replace('Element="{x:Null}"', 'Element="[current]"'),
+    classic.replace('Selector="{x:Null}"', 'Selector="[currentSelector]"'),
+    classic.replace('TimeoutMS="900"/>', '><u:Target.Selector>[sel]</u:Target.Selector></u:Target>'),
+    classic.replace('<u:Target ', '<u:Target xmlns:u="urn:wrong" '),
+  ])
+    assert.throws(() => composeXml(jsWorkflow(action), bind), { code: 'TARGET_TEMPLATE_REQUIRED' });
+  assert.throws(
+    () =>
+      composeXml(jsWorkflow(`<n:NInjectJsScript ${slot} Element="[old]"/>`), {
+        ...bind,
+        properties: { Element: '' },
+      }),
+    { code: 'TARGET_TEMPLATE_REQUIRED' },
+  );
+});
+
+test('targetElement accepts only a visible, unambiguous UiElement name', () => {
+  for (const name of ['[webNode]', 'webNode.ToString()', 'x] &amp; F() &amp; [x', 'missing', 'Nothing']) {
+    assert.throws(() => composeXml(jsWorkflow(classic), { idRef, targetElement: name }), {
+      code: 'TARGET_ELEMENT_REQUIRED',
+    });
+  }
+  for (const body of [
+    jsWorkflow(classic, declaration.replace('u:UiElement', 'x:String')),
+    jsWorkflow(classic, declaration.replace('u:UiElement', 'other:UiElement')),
+    jsWorkflow(classic, `<Sequence>${declaration}</Sequence>`),
+    jsWorkflow(
+      classic,
+      '',
+      '<x:Members><x:Property Name="webNode" Type="OutArgument(u:UiElement)"/></x:Members>',
+    ),
+    jsWorkflow(
+      classic,
+      declaration,
+      '<x:Members><x:Property Name="WEBNODE" Type="InArgument(u:UiElement)"/></x:Members>',
+    ),
+  ])
+    assert.throws(() => composeXml(body, bind), { code: 'TARGET_ELEMENT_REQUIRED' });
+});

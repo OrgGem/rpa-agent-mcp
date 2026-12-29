@@ -160,7 +160,7 @@ async function basic() {
   const hello = await rpc('initialize', {
     protocolVersion,
     capabilities: {},
-    clientInfo: { name: 'selectorprobe-smoke', version: '3.2.0' },
+    clientInfo: { name: 'selectorprobe-smoke', version: '3.2.1' },
   });
   check(hello.protocolVersion === protocolVersion && hello.capabilities?.tools);
   send({ method: 'notifications/initialized' });

@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, isAbsolute } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Stop, requireOk, readJson, save, pinned, plain, digest, sourceFiles, newDir } from './files.js';
-import type { ProbeRequest } from './evidence.js';
+import { validateEvidence, type ProbeRequest, type RobotDiagnostic } from './evidence.js';
 
 export const verdicts = {
   Static: 'STATIC_OK',
@@ -206,6 +206,27 @@ export function verifyBuild(
   }
   return { ...out, evidence, analysis: cli ? 'STUDIO_AND_CLI' : 'STUDIO', packageHash: r.package.sha256 };
 }
+// SelectorProbe writes a failure report before throwing. A failed CLI can leave
+// it in TEMP. Recover only a validated, redacted hint. The failure and lock stand.
+export class ProbeFailure extends Stop {
+  constructor(public diagnostic: RobotDiagnostic) {
+    super('ROBOT_FAILED', 'robot');
+  }
+}
+export function failedProbeDiagnostic(
+  req: ProbeRequest, web: WebProfile, started: number, folder = tmpdir(),
+): RobotDiagnostic | undefined {
+  if (!idPattern.test(req.in_RunId)) return;
+  try {
+    const file = join(folder, 'SelectorProbe-' + req.in_RunId + '.json');
+    const stat = plain(file);
+    if (stat.nlink !== 1 || stat.mtimeMs < started - 1 || stat.mtimeMs > Date.now() + 1) return;
+    return validateEvidence(readJson(file), req, started, web).robotDiagnostic;
+  } catch {
+    return undefined;
+  }
+}
+
 export class Native implements Runner {
   async check(root: string, dir: string, mode: Mode, web: WebProfile = 'web23'): Promise<Check> {
     if (!win && mode !== 'Static') throw new Stop('BLOCKED', 'windows_required');
@@ -236,6 +257,7 @@ export class Native implements Runner {
     const input = join(dir, 'request.json');
     save(input, req);
     const opts = hostArgs(web, false);
+    const started = Date.now();
     const exit = await launch(
       root,
       'Invoke-Activity.ps1',
@@ -248,6 +270,10 @@ export class Native implements Runner {
     if (!existsSync(file)) throw new Stop('INCONCLUSIVE', 'missing_status');
     const s = readJson(file, 4096);
     if (exit !== 0 || s.code !== 'OK' || s.stage !== 'done') {
+      if (exit === 1 && s.code === 'ROBOT_FAILED' && s.stage === 'robot') {
+        const diagnostic = failedProbeDiagnostic(req, web, started);
+        if (diagnostic) throw new ProbeFailure(diagnostic);
+      }
       const known = [
         'BLOCKED',
         'BUSY',

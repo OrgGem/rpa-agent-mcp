@@ -177,3 +177,79 @@ test('baseline and helpers are pinned', async (t) => {
   assert.equal((await e.call('uia_inspect', {})).code, 'INTEGRITY_FAILED');
   assert.equal(mock.checks.length, 0);
 });
+
+test('shared selector is relative, hidden selector is explicit and candidate IDs stay opaque', async (t) => {
+  const hidden = setup(t);
+  const item = (await hidden.engine.call('uia_inspect', attach)).candidates[0];
+  assert.equal(item.selectorStatus, 'HIDDEN_BY_SCOPE');
+  assert.equal(item.selector, undefined);
+  assert.equal(item.verified, true);
+  assert.match(item.candidateId, /^[a-f0-9]{32}$/);
+  const { engine, mock } = setup(t, (root) => {
+    const path = join(root, 'mcp', 'scopes.json');
+    const config = JSON.parse(readFileSync(path, 'utf8'));
+    config[0].shareSelectors = true;
+    writeFileSync(path, JSON.stringify(config));
+  });
+  mock.next = { alternatives: [{ id: 'save', label: 'PRIVATE' }, { id: '', label: 'Ignore' }] };
+  const list = await engine.call('uia_inspect', attach);
+  assert.equal(list.candidates[0].selectorStatus, 'VERIFY_FIRST');
+  assert.equal(list.candidates[0].alias, 'Save');
+  assert.equal(list.candidates[1].selectorStatus, 'NEEDS_INDICATION');
+  assert.doesNotMatch(JSON.stringify(list), /webctrl|PRIVATE|Ignore/);
+  mock.next = undefined;
+  const result = await engine.call('uia_verify', { candidateId: list.candidates[0].candidateId });
+  assert.equal(result.candidates[0].selectorStatus, 'VERIFIED_RELATIVE');
+  assert.equal(result.candidates[0].selector, "<webctrl tag='DIV' id='panel' /><webctrl tag='BUTTON' id='save' />");
+  assert.doesNotMatch(JSON.stringify(result), /msedge|Orders QA|nativeSelector/);
+  mock.next = { alternatives: [] };
+  assert.equal((await engine.call('uia_inspect', attach)).next, 'CHECK_TAG_AND_FRAME');
+});
+
+test('a Robot error returns a sanitized diagnostic without issuing a candidate or retrying', async (t) => {
+  const { engine, mock } = setup(t);
+  let calls = 0;
+  mock.probe = async (_r, _d, _p, req) => {
+    calls++;
+    return { ...makeReport(req), state: 'ROBOT_ERROR', verified: false,
+      errorType: 'UiPath.Core.UninitializedNodeException', step: 'Resolve saved selector with Find Element',
+      passesCompleted: 0, observations: [], checks: [], result: '', expected: '' };
+  };
+  const reply = await engine.call('uia_inspect', attach);
+  assert.equal(reply.code, 'ROBOT_ERROR');
+  assert.equal(reply.verified, false);
+  assert.deepEqual(reply.candidates, []);
+  assert.deepEqual(reply.robotDiagnostic, {step:'RESOLVE_ELEMENT', errorType:'UiPath.Core.UninitializedNodeException'});
+  assert.equal(calls, 1);
+});
+
+test('failed CLI diagnostics require current matching TEMP evidence and cannot disclose arbitrary strings', async (t) => {
+  const { failedProbeDiagnostic, ProbeFailure } = await import('../dist/native.js');
+  const { makeRequest } = await import('./samples.mjs');
+  const { root, engine, mock } = setup(t);
+  const start = Date.now() - 2000;
+  const req = makeRequest();
+  const path = join(root, 'SelectorProbe-' + req.in_RunId + '.json');
+  const read = () => failedProbeDiagnostic(req, 'web24', start, root);
+  const report = { ...makeReport(req), profile: 'web24', state: 'ROBOT_ERROR', verified: false,
+    errorType: 'UiPath.Core.UninitializedNodeException', step: 'Resolve saved selector with Find Element',
+    passesCompleted: 0, observations: [], checks: [], result: '' };
+  assert.equal(read(), undefined);
+  const write = (changes) => writeFileSync(path, JSON.stringify({ ...report, ...changes }));
+  for (const invalid of [{jobId: '0'.repeat(32)}, {profile:'web23'}, {verified:true}, {root:'PRIVATE'},
+    {utc:'2000-01-01T00:00:00.000Z'}, {schema:'other'}, {state:'VERIFIED'}]) {
+    write(invalid);
+    assert.equal(read(), undefined);
+  }
+  write({ errorType: 'Private.Class', step: '<webctrl private>' });
+  assert.deepEqual(read(), { step: 'OTHER', errorType: 'OTHER' });
+  write({});
+  const diagnostic = read();
+  assert.deepEqual(diagnostic, { step: 'RESOLVE_ELEMENT', errorType: report.errorType });
+  mock.probe = async () => { throw new ProbeFailure(diagnostic); };
+  const reply = await engine.call('uia_inspect', {});
+  assert.equal(reply.code, 'ROBOT_FAILED');
+  assert.equal(reply.next, 'CHECK_PREVIOUS_ROBOT_JOB');
+  assert.equal(reply.candidates, undefined);
+  assert.deepEqual((await engine.call('job_status', { jobId: reply.jobId })).robotDiagnostic, diagnostic);
+});

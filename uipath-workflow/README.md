@@ -1,4 +1,6 @@
-# UiPath Workflow MCP 3.2
+# UiPath Workflow MCP 3.2.1
+
+**Khi không thấy selector hoặc gặp `UninitializedNodeException`**, xem [kiểm tra scope và Target của Inject JS](INJECT-JS.md). Từ thư mục này, `node mcp/selector.mjs orders-qa BUTTON --check` kiểm tra quyền dò mà chưa chạy Robot. Thay `orders-qa` bằng scope đã đăng ký.
 
 Dùng Codex để đọc, sửa và kiểm thử workflow UiPath trên **bản sao** của project. Ví dụ đầu tiên dùng `ref-demo/Process.xaml` với dữ liệu giả. Bạn có thể kiểm tra kết nối và lập kế hoạch trên máy chỉ có Node.js. Để chạy activity thật, mở Codex trực tiếp trên máy Windows có Studio và Robot đúng phiên bản.
 

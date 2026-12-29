@@ -341,8 +341,11 @@ export async function prepareTest(
   );
   const fixture = { ...p, dir };
   const bp = studioPlan(fixture, args);
+  const targetDiagnostics = (signature.diagnostics as { code: string }[])
+    .filter((d) => d.code.startsWith('INJECT_JS_'));
   const summary = {
     ...summarizeCase(test),
+    ...(targetDiagnostics.length ? { targetDiagnostics } : {}),
     profile: source.profile,
     project: p.name,
     revision: a.revision,
@@ -427,6 +430,7 @@ export function assertOutputs(
       code: passed ? 'ACTIVITY_VERIFIED' : r.exceptionType ? 'ACTIVITY_FAILED' : 'ASSERTION_FAILED',
       verified: passed,
       robotRun: true,
+      ...(observed === 'UiPath.Core.UninitializedNodeException' ? { next: 'CHECK_UI_TARGET' } : {}),
       checks: [
         {
           argument: 'exceptionType',

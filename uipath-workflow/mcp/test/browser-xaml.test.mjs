@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { inspectWorkflow } from '../dist/workflow.js';
 
 const baseline = fileURLToPath(new URL('../baseline/SelectorProbe', import.meta.url));
-function inspect(t, body) {
+function inventory(t, body, code = 'WORKFLOW_OK') {
   const folder = mkdtempSync(join(tmpdir(), 'browser-inventory-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   writeFileSync(
@@ -33,12 +33,16 @@ function inspect(t, body) {
   </Sequence></Activity>`,
   );
   const result = inspectWorkflow(folder);
-  assert.equal(result.code, 'WORKFLOW_OK');
+  assert.equal(result.code, code);
   const b = result.browser;
   assert.equal(b.staticOnly, true);
   assert.equal(b.verified, false);
   assert.doesNotMatch(JSON.stringify(b), /confidential|internal\.invalid|webctrl|&lt;|\[secret/i);
-  return b;
+  assert.doesNotMatch(JSON.stringify(result.diagnostics), /confidential|internal\.invalid|webctrl|&lt;|\[secret/i);
+  return result;
+}
+function inspect(t, body) {
+  return inventory(t, body).browser;
 }
 
 test('native lab browser scope and runtime selectors are summarized without disclosing values', () => {
@@ -145,4 +149,92 @@ test('non-UI metadata ignored and result cardinality capped', (t) => {
   const b = inspect(t, '<c:Click Selector="[secret]"/>'.repeat(140));
   assert.equal(b.targets.length, 128);
   assert.ok(b.truncated && b.warnings.includes('SUMMARY_TRUNCATED'));
+});
+
+test('Page and a scoped browser cannot prove a local Inject JS target', (t) => {
+  const r = inventory(t, `<c:BrowserScope Selector="&lt;html title='Confidential'/&gt;">
+    <c:InjectJsScript ExecutionWorld="Page" ScriptCode="Confidential"/>
+    <c:InjectJsScript ExecutionWorld="Page"><c:InjectJsScript.Target>
+      <c:Target Element="{x:Null}" Selector="[Nothing]"/>
+    </c:InjectJsScript.Target></c:InjectJsScript>
+    <c:InjectJsScript><c:InjectJsScript.Target>
+      <c:Target Element=" " Selector="[&quot;&quot;]"/>
+    </c:InjectJsScript.Target></c:InjectJsScript>
+    <c:InjectJsScript><c:InjectJsScript.Target>
+      <c:Target><c:Target.Element><InArgument>
+        <VisualBasicValue ExpressionText="Nothing"/>
+      </InArgument></c:Target.Element></c:Target>
+    </c:InjectJsScript.Target></c:InjectJsScript>
+  </c:BrowserScope>`);
+  assert.equal(r.diagnostics.length, 4);
+  for (const d of r.diagnostics) {
+    assert.equal(d.severity, 'warning');
+    assert.equal(d.code, 'INJECT_JS_TARGET_MISSING');
+    assert.equal(d.name, 'InjectJsScript');
+    assert.ok(d.line > 0);
+  }
+  assert.deepEqual(r.activityPackages['UiPath.UIAutomation.Activities'], ['BrowserScope', 'InjectJsScript']);
+  assert.equal(r.browser.warnings.filter((c) => c === 'INJECT_JS_TARGET_MISSING').length, 1);
+  for (const x of r.browser.targets.filter((x) => x.role === 'target')) {
+    assert.equal(x.activity, 'InjectJsScript');
+    assert.deepEqual(x.strategies, []);
+  }
+});
+
+test('Inject JS recognizes its own nested selector, warns on element variables, and rejects Classic conflicts', (t) => {
+  const r = inventory(t, `<c:OpenBrowser>
+    <c:InjectJsScript><c:InjectJsScript.Target>
+      <c:Target Selector="&lt;webctrl tag='BUTTON' id='Confidential'/&gt;" Element="{x:Null}"/>
+    </c:InjectJsScript.Target></c:InjectJsScript>
+    <c:InjectJsScript><c:InjectJsScript.Target>
+      <c:Target><c:Target.Element><InArgument>[secret]</InArgument></c:Target.Element></c:Target>
+    </c:InjectJsScript.Target></c:InjectJsScript>
+  </c:OpenBrowser>`);
+  assert.deepEqual(r.browser.targets.map((x) => [x.activity, x.strategies]), [
+    ['InjectJsScript', ['strict']], ['InjectJsScript', ['element']],
+  ]);
+  assert.deepEqual(r.diagnostics.map((d) => d.code), ['INJECT_JS_ELEMENT_REQUIRES_RUNTIME']);
+  const conflict = inventory(t, `<c:InjectJsScript><c:InjectJsScript.Target>
+      <c:Target Selector="[secretSelector]" Element="[secretElement]"/>
+    </c:InjectJsScript.Target></c:InjectJsScript>`, 'WORKFLOW_ISSUES');
+  assert.ok(conflict.diagnostics.some((d) => d.code === 'INJECT_JS_TARGET_CONFLICT' && d.severity === 'error'));
+});
+
+test('Modern Inject JS excludes anchor and app scope, and accepts a distinct target or runtime InputElement', (t) => {
+  const r = inventory(t, `<m:NApplicationCard><m:NApplicationCard.Body>
+    <m:NInjectJsScript InputElement="[Nothing]" ExecutionWorld="Page">
+      <m:NInjectJsScript.Target><m:TargetAnchorable ScopeSelectorArgument="&lt;html title='Confidential'/&gt;">
+        <m:TargetAnchorable.Anchors>
+          <m:Anchor FullSelectorArgument="&lt;webctrl tag='LABEL' id='Confidential'/&gt;"/>
+        </m:TargetAnchorable.Anchors>
+      </m:TargetAnchorable></m:NInjectJsScript.Target>
+    </m:NInjectJsScript>
+    <m:NInjectJsScript><m:NInjectJsScript.Target>
+      <m:TargetAnchorable FullSelectorArgument="&lt;webctrl tag='BUTTON'/&gt;"/>
+    </m:NInjectJsScript.Target></m:NInjectJsScript>
+  </m:NApplicationCard.Body></m:NApplicationCard>
+  <m:NInjectJsScript InputElement="[secret]"/>
+  <m:NInjectJsScript><m:NInjectJsScript.InputElement>
+    <InArgument>[secretElement]</InArgument>
+  </m:NInjectJsScript.InputElement></m:NInjectJsScript>
+  <m:NInjectJsScript><m:NInjectJsScript.Target>
+    <m:TargetAnchorable FuzzySelectorArgument="[secretSelector]"/>
+  </m:NInjectJsScript.Target></m:NInjectJsScript>`);
+  assert.deepEqual(r.diagnostics.map((d) => d.code), [
+    'INJECT_JS_TARGET_MISSING',
+    'INJECT_JS_ELEMENT_REQUIRES_RUNTIME',
+    'INJECT_JS_ELEMENT_REQUIRES_RUNTIME',
+    'INJECT_JS_INPUT_ELEMENT_REQUIRED',
+  ]);
+  assert.ok(r.browser.targets.every((x) => x.activity === 'NInjectJsScript' && x.family === 'Modern'));
+  assert.equal(r.browser.targets[1].role, 'anchor');
+  assert.deepEqual(r.activityPackages['UiPath.UIAutomation.Activities'], ['NApplicationCard', 'NInjectJsScript']);
+});
+
+test('browser inventory truncation does not suppress late Inject JS diagnostics', (t) => {
+  const r = inventory(t, '<c:Click Selector="[secret]"/>'.repeat(128) +
+    '<m:NApplicationCard><m:NInjectJsScript ExecutionWorld="Page"/></m:NApplicationCard>');
+  assert.equal(r.browser.targets.length, 128);
+  assert.equal(r.browser.truncated, true);
+  assert.deepEqual(r.diagnostics.map((d) => d.code), ['INJECT_JS_TARGET_MISSING']);
 });

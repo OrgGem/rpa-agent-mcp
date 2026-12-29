@@ -11,7 +11,7 @@ async function launch(t, web = 'web23') {
   const root = mkdtempSync(join(tmpdir(), 'SelectorProbe SDK '));
   for (const d of ['tools', 'lab', 'SelectorProbe', 'SelectorProbe24', 'mcp/baseline', 'mcp/server.mjs'])
     cpSync(join(source, d), join(root, d), { recursive: true });
-  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.2.0' });
+  const client = new Client({ name: 'SelectorProbeAcceptance', version: '3.2.1' });
   t.after(async () => {
     await client.close();
     rmSync(root, { recursive: true, force: true });

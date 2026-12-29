@@ -134,7 +134,7 @@ activities(
 );
 activities(
   AUTOMATION,
-  'RefreshBrowser Click TypeInto TypeSecureText GetAttribute GetValue GetText FindChildren BrowserScope OpenBrowser NClick NTypeInto UiElementExists WaitUiElementAppear TakeScreenshot SaveImage AttachBrowser CloseTab OpenApplication WindowScope CloseWindow AttachWindow FindElement SendHotkey ElementScope GetFullText GetVisibleText SelectItem NApplicationCard NCheckState NGetText',
+  'RefreshBrowser InjectJsScript NInjectJsScript Click TypeInto TypeSecureText GetAttribute GetValue GetText FindChildren BrowserScope OpenBrowser NClick NTypeInto UiElementExists WaitUiElementAppear TakeScreenshot SaveImage AttachBrowser CloseTab OpenApplication WindowScope CloseWindow AttachWindow FindElement SendHotkey ElementScope GetFullText GetVisibleText SelectItem NApplicationCard NCheckState NGetText',
 );
 activities(
   EXCEL,

@@ -352,7 +352,7 @@ const targetKinds = new Set([
   'TargetAnchor',
 ]);
 const publicActions = new Set(
-  'Click TypeInto TypeSecureText GetAttribute GetValue GetText GetFullText GetVisibleText FindChildren FindElement SelectItem UiElementExists WaitUiElementAppear WaitUiElementVanish SendHotkey Hover TakeScreenshot ElementScope NClick NTypeInto NGetText NGetAttribute NCheckState NSelectItem NHover NExtractData NKeyboardShortcuts NFindElement NForEachUiElement'.split(
+  'InjectJsScript NInjectJsScript Click TypeInto TypeSecureText GetAttribute GetValue GetText GetFullText GetVisibleText FindChildren FindElement SelectItem UiElementExists WaitUiElementAppear WaitUiElementVanish SendHotkey Hover TakeScreenshot ElementScope NClick NTypeInto NGetText NGetAttribute NCheckState NSelectItem NHover NExtractData NKeyboardShortcuts NFindElement NForEachUiElement'.split(
     ' ',
   ),
 );
@@ -378,7 +378,29 @@ function browserInventory() {
     tags: string[];
   }[] = [];
   let truncated = false;
-  function visit(e: Element) {
+  const jsWarnings = new Set<string>();
+  function fieldReader(node: Element) {
+    const parts = children(node);
+    return (key: string) => {
+      const property = parts.find((p) => p.localName === node.localName + '.' + key);
+      let value = node.getAttribute(key) ?? property?.textContent ?? '';
+      if (!value.trim() && property)
+        walk(property, (n) => {
+          if (n.hasAttribute('ExpressionText')) value = '[' + n.getAttribute('ExpressionText') + ']';
+        });
+      if (value.length > 16384) {
+        truncated = true;
+        value = value.slice(0, 16384);
+      }
+      value = value.trim();
+      const nil = /^\{([\w.-]+):Null\}$/.exec(value);
+      if (nil && (property ?? node).lookupNamespaceURI(nil[1]) === X) return '';
+      // These VB literals leave no usable selector or UiElement at runtime.
+      if (/^\[\s*(?:(?:Nothing|(?:System\.)?String\.Empty|"\s*")\s*)?\]$/i.test(value)) return '';
+      return value;
+    };
+  }
+  function visit(e: Element, report: Report) {
     if (!isUi(e)) return;
     const local = e.localName ?? '';
     if (local.includes('.')) return;
@@ -389,20 +411,22 @@ function browserInventory() {
     const family = modern ? 'Modern' : 'Classic';
     const scopeNode = scopeKinds.has(local);
     if (scopeNode) {
+      const context =
+        local === 'NApplicationCard' ? 'unknown' : local.includes('Browser') ? 'browser' : 'application';
+      const entry: WebScope = { kind: local, line: e.lineNumber, family, context };
+      byNode.set(e, entry);
       if (scopes.length >= 64) {
         truncated = true;
         return;
       }
-      const context =
-        local === 'NApplicationCard' ? 'unknown' : local.includes('Browser') ? 'browser' : 'application';
-      const entry: WebScope = { kind: local, line: e.lineNumber, family, context };
       scopes.push(entry);
-      byNode.set(e, entry);
     }
     if (!scopeNode && !targetKinds.has(local) && !publicActions.has(local)) return;
-    if (targets.length >= 128) {
+    const inject = local === 'InjectJsScript' || local === 'NInjectJsScript';
+    const full = targets.length >= 128;
+    if (full) {
       truncated = true;
-      return;
+      if (!inject) return; // Keep diagnosing actions beyond the inventory cap.
     }
     let scope: WebScope | undefined,
       action = '',
@@ -416,22 +440,31 @@ function browserInventory() {
         break;
       }
     }
-    const parts = children(e);
-    function field(key: string) {
-      const property = parts.find((p) => p.localName === local + '.' + key);
-      let value = e.getAttribute(key) ?? property?.textContent ?? '';
-      if (!value.trim() && property)
-        walk(property, (n) => {
-          if (n.hasAttribute('ExpressionText')) value = '[dynamic]';
-        });
-      const nil = /^\{([\w.-]+):Null\}$/.exec(value.trim());
-      if (nil && (property ?? e).lookupNamespaceURI(nil[1]) === X) return '';
-      if (value.length > 16384) {
-        truncated = true;
-        value = value.slice(0, 16384);
+    const field = fieldReader(e);
+    if (inject) {
+      // Inspect only the action and its own Target. Ancestor browser selectors,
+      // nested anchors, ExecutionWorld and script text never prove a binding.
+      const actionTargets = children(e)
+        .filter((p) => isUi(p) && p.localName === local + '.Target')
+        .flatMap(children)
+        .filter((p) => isUi(p) && (p.localName === 'Target' || p.localName === 'TargetAnchorable'));
+      const fields = [field, ...actionTargets.map(fieldReader)];
+      const has = (...keys: string[]) => fields.some((read) => keys.some((key) => read(key)));
+      const element = has('Element', 'InputElement');
+      const selector = has('Selector', 'FullSelectorArgument', 'FuzzySelectorArgument');
+      function issue(code: string, warning = true) {
+        report(code, e, local, warning);
+        if (warning) jsWarnings.add(code);
       }
-      return value.trim();
+      if (local === 'InjectJsScript' && selector && element) issue('INJECT_JS_TARGET_CONFLICT', false);
+      else if (element) issue('INJECT_JS_ELEMENT_REQUIRES_RUNTIME');
+      else {
+        if (!selector && !has('ImageBase64', 'NativeText', 'CVText')) issue('INJECT_JS_TARGET_MISSING');
+        if (local === 'NInjectJsScript' && scope?.kind !== 'NApplicationCard')
+          issue('INJECT_JS_INPUT_ELEMENT_REQUIRED');
+      }
     }
+    if (full) return;
     const isApp = local === 'TargetApp' || local === 'TargetAppContainer';
     const strategies = new Set<string>(),
       tags = new Set<string>();
@@ -494,11 +527,12 @@ function browserInventory() {
     });
   }
   function summary() {
-    const nativeValidationRequired = !!(scopes.length || targets.length);
+    const nativeValidationRequired = !!(scopes.length || targets.length || jsWarnings.size);
     const warnings = [];
     if (nativeValidationRequired) warnings.push('NATIVE_SELECTOR_VALIDATION_REQUIRED');
     if (targets.some((t) => t.dynamic)) warnings.push('DYNAMIC_SELECTOR_REQUIRES_RUNTIME');
     if (targets.some((t) => t.iframe)) warnings.push('FRAME_SCOPE_REQUIRES_VALIDATION');
+    warnings.push(...jsWarnings);
     if (truncated) warnings.push('SUMMARY_TRUNCATED');
     return {
       staticOnly: true,
@@ -603,7 +637,7 @@ export function inspectWorkflow(
     };
     let bindingCount = 0;
     walk(root, (e) => {
-      browser.visit(e);
+      browser.visit(e, report);
       for (const a of Array.from(e.attributes)) {
         if (a.namespaceURI !== XMLNS) continue;
         const key = a.name === 'xmlns' ? '' : a.localName!;

@@ -96,6 +96,8 @@ Mỗi lượt probe thay cả tập ID, thời hạn tối đa 180 giây. Khi nh
 
 ### Gắn tab Edge chỉ đọc
 
+Xem [chẩn đoán selector và Inject JS](INJECT-JS.md) để dùng `node mcp/selector.mjs orders-qa BUTTON --check` hoặc `--verify`. Mỗi ứng viên có `selectorStatus`. Chỉ `VERIFIED_RELATIVE` có XML dùng trong đúng browser scope. `HIDDEN_BY_SCOPE` giữ kín XML, `VERIFY_FIRST` cần chọn rồi gọi `uia_verify`, `NEEDS_INDICATION` cần chỉ định lại target. `alias` đến từ cấu hình, còn `label` có thể là dữ liệu trang. `candidateId` không phải biến UiElement.
+
 Sao chép `mcp/scopes.example.json` thành `mcp/scopes.json`, sửa title, rootTag, rootId và tags theo một tab thử nghiệm duy nhất. Lấy root từ UI Explorer nếu cần. Đặt bí danh nghiệp vụ trong aliases. Đóng và mở lại phiên MCP. Phạm vi trang và thư mục project là hai danh sách độc lập.
 
 ```jsonl

@@ -19,7 +19,7 @@ function checkout(t, profile = 'web23') {
   // Never copy private registrations, data or settings into the test project.
   for (const item of [
     skill, 'mcp/config.mjs', 'mcp/setup-codex.mjs', 'mcp/server.mjs', 'mcp/baseline',
-    'mcp/call.mjs', 'mcp/verify.mjs', 'mcp/projects.first-run.json',
+    'mcp/call.mjs', 'mcp/selector.mjs', 'mcp/scopes.example.json', 'mcp/verify.mjs', 'mcp/projects.first-run.json',
     'examples/ref-order.json', 'studio-work/ref-demo', 'lab', 'SelectorProbe', 'tools',
     'examples/ref-order-2024.json', 'examples/ref-batch-2024.json', 'studio-work/ref-2024',
     'mcp/projects.2024.json', 'SelectorProbe24',
@@ -100,6 +100,19 @@ test('web24 onboarding grants only the reviewed 2024 transaction and never runs 
   assert.equal(plan('ref-order'), false);
 });
 
+test('selector CLI can check a scoped Edge tag without calling Robot or exposing page details', (t) => {
+  const { root, run } = checkout(t, 'web24');
+  const cmd = ['mcp/selector.mjs', 'orders-qa', 'BUTTON', '--check'];
+  assert.equal(JSON.parse(run(cmd, 1)).code, 'SCOPE_DENIED');
+  cpSync(join(root, 'mcp/scopes.example.json'), join(root, 'mcp/scopes.json'));
+  const res = JSON.parse(run(cmd));
+  assert.deepEqual(res, { code: 'SCOPE_OK', robotRun: false, windows: process.platform === 'win32',
+    shareSelectors: false, webProfile: 'web24' });
+  assert.equal(JSON.parse(run(['mcp/selector.mjs','orders-qa','DIV','--check'], 1)).code, 'SCOPE_DENIED');
+  if (process.platform !== 'win32')
+    assert.equal(JSON.parse(run([...cmd.slice(0,-1), '--verify'], 1)).stage, 'windows_required');
+});
+
 test('onboarding documents and skill references resolve inside the checkout', () => {
   const entry = skill + '/SKILL.md';
   const body = read(join(source, entry));
@@ -107,7 +120,7 @@ test('onboarding documents and skill references resolve inside the checkout', ()
   const refs = [...body.matchAll(/\]\((references\/[^)]+\.md)\)/g)].map(m => skill + '/' + m[1]);
   assert.equal(new Set(refs).size, 6);
   for (const rel of ['README.md', 'PROMPTS.md', 'SELECTORPROBE.md', 'AGENTS.md', 'MCP.md',
-    'AUTHORING.md', 'BUSINESS.md', 'KIEM_THU.md', 'UIPATH-2024.md', 'studio-work/ref-2024/README.vi.md', entry, ...refs]) {
+    'AUTHORING.md', 'BUSINESS.md', 'KIEM_THU.md', 'INJECT-JS.md', 'UIPATH-2024.md', 'studio-work/ref-2024/README.vi.md', entry, ...refs]) {
     const file = join(source, rel);
     for (const [, link] of read(file).matchAll(/\]\(([^)\n]+)\)/g)) {
       if (/^https?:|^#/.test(link)) continue;

@@ -1,4 +1,12 @@
-# Kiểm thử UiPath Workflow MCP 3.2
+# Kiểm thử UiPath Workflow MCP 3.2.1
+
+## Selector và Inject JS Script
+
+- Trên Linux với Node.js và PowerShell 7.4.19, `npm test` trong `mcp/` đạt 125/125, bộ worker mô phỏng đạt 173/173. Mỗi profile `web23` và `web24` có `STATIC_OK` và qua 62 kiểm tra bằng chứng tổng hợp.
+- Trước khi sửa, trường hợp Classic chỉ có Page và không có Target bị bỏ qua khi kiểm tra tĩnh. Các ca mới kiểm tra Target trống, chỉ có anchor, xung đột Selector và Element, biến sai phạm vi, ẩn selector theo cấu hình và loại bỏ dữ liệu sai hoặc cũ khỏi chẩn đoán lỗi Robot.
+- Thử `mcp/server.mjs` trong hai thư mục tạm không có `node_modules`. Cả hai phiên bản nhận ra `INJECT_JS_TARGET_MISSING` trên mẫu thử, tạo `REVISION_CREATED` và `TEST_PLAN_READY` kèm `INJECT_JS_ELEMENT_REQUIRES_RUNTIME`. XAML gốc giữ nguyên SHA-256. Chưa chạy JS hoặc Robot thật, chưa xác nhận nguyên nhân trên máy Windows cụ thể.
+- [Hướng dẫn nghiệm thu Windows](INJECT-JS.md) gồm kiểm tra quyền, lệnh dò chỉ đọc trên tab được duyệt và bài kiểm tra đọc tag từ phần tử vừa tìm.
+
 
 ## Kết quả cho 2024.10
 

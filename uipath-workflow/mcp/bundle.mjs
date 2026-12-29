@@ -11,7 +11,7 @@ const result = await build({
   metafile: true,
   minify: true,
   banner: {
-    js: '// SelectorProbe MCP 3.2.0. See THIRD_PARTY_NOTICES.txt and src/.\nimport {createRequire as makeRequire} from "node:module"; const require=makeRequire(import.meta.url);',
+    js: '// SelectorProbe MCP 3.2.1. See THIRD_PARTY_NOTICES.txt and src/.\nimport {createRequire as makeRequire} from "node:module"; const require=makeRequire(import.meta.url);',
   },
 });
 const dirs = new Set();

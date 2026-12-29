@@ -314,3 +314,18 @@ test('Studio diagnostics disclose codes only', async (t) => {
   );
   eq.deepEqual(diagnosticCodes(root), ['BC30451', 'NU1102']);
 });
+
+test('Page-only Inject JS warning reaches Plan, and a missing Robot node is reported as failure', async (t) => {
+  const { root, dir, p, a } = setup(t);
+  const path = join(dir, file);
+  const xml = readFileSync(path, 'utf8').replace('</Sequence>', '<ui:InjectJsScript ExecutionWorld="Page" ScriptCode="PRIVATE"/></Sequence>');
+  writeFileSync(path, xml);
+  const { summary } = await prepareTest(root, p, { ...a, baseHash: snapshot(p).baseHash }, newDir(join(root, 'plan')), fresh());
+  eq.ok(summary.targetDiagnostics.some(d => d.code === 'INJECT_JS_TARGET_MISSING' && d.line > 0));
+  eq.doesNotMatch(JSON.stringify(summary), /PRIVATE/);
+  const { ticket, sample } = await built(t);
+  const result = assertOutputs(ticket, { ...sample(), exceptionType: 'UiPath.Core.UninitializedNodeException' }, Date.now() - 1000, Date.now()+50);
+  eq.equal(result.code, 'ACTIVITY_FAILED');
+  eq.equal(result.next, 'CHECK_UI_TARGET');
+  eq.equal(result.verified, false);
+});

@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { assessRepair, applyRepair, type RepairPlan } from './repair.js';
 import { validateEvidence, type ProbeRequest, type ProbeResult } from './evidence.js';
-import { Native, type Runner, type Mode } from './native.js';
+import { Native, ProbeFailure, type Runner, type Mode } from './native.js';
 import { Stop, requireOk, fresh, save, newDir, pinned, copyEngine, plain, readJson } from './files.js';
 import { tools, scopes, domId, publicText, type Scope, type ToolName } from './tools.js';
 
@@ -26,6 +26,14 @@ type Ticket = {
 type Active = { root: string; sourceHash: string; repairJob?: string; report?: string; buildJob?: string };
 type Job = { id: string; dir: string; signal?: AbortSignal; info: Record<string, unknown> };
 const ttl = 180000;
+const probeNext = new Map([
+  ['NOT_FOUND', 'CHECK_TAG_AND_FRAME'],
+  ['ROOT_NOT_FOUND', 'CHECK_ROOT_AND_TAB'],
+  ['AMBIGUOUS_ROOT', 'NARROW_SCOPE'],
+  ['NEEDS_INDICATION', 'INDICATE_IN_STUDIO'],
+  ['STALE_SELECTION', 'INSPECT_AGAIN'],
+  ['ROBOT_ERROR', 'CHECK_PREVIOUS_ROBOT_JOB'],
+]);
 const expired = (j: Job) => requireOk(!j.signal?.aborted, 'CANCELLED', 'before_launch');
 const project = (root: string, web: WebProfile) => join(root, webProfiles[web].folder);
 const defaultBase = () =>
@@ -292,6 +300,10 @@ export class Engine {
     } catch (e) {
       if (e instanceof Stop) {
         answer = { code: e.code, stage: e.stage };
+        if (e instanceof ProbeFailure) {
+          answer.robotDiagnostic = e.diagnostic;
+          answer.next = 'CHECK_PREVIOUS_ROBOT_JOB';
+        }
         if (job && e.code === 'STUDIO_FAILED') answer.diagnostics = diagnosticCodes(job.dir);
         if (['INVALID_BUILD', 'SOURCE_CHANGED', 'INTEGRITY_FAILED'].includes(e.code)) this.active = undefined;
       } else answer = { code: 'LOCAL_ERROR', stage: 'local_io' };
@@ -403,12 +415,17 @@ export class Engine {
       const alias = s && Object.hasOwn(s.aliases, c.id) ? s.aliases[c.id] : undefined;
       const label = alias ?? (!s || s.shareText ? safeLabel(c.label) : undefined);
       const selector = c.verified && (!s || s.shareSelectors) ? c.selector : undefined;
+      const selectorStatus = c.verified
+        ? (selector ? 'VERIFIED_RELATIVE' : 'HIDDEN_BY_SCOPE')
+        : (usable ? 'VERIFY_FIRST' : 'NEEDS_INDICATION');
       return {
         target: c.target,
         tag: c.tag,
         candidateId: token,
         verified: c.verified,
         selector,
+        selectorStatus,
+        alias,
         label,
         usable,
       };
@@ -417,6 +434,7 @@ export class Engine {
       s ? (s.shareText && req.in_Check !== 'Identity' ? safeLabel(value) : undefined) : value;
     return {
       code: r.state,
+      robotDiagnostic: r.robotDiagnostic,
       source: 'UiPath',
       webProfile: this.web,
       scope: s?.name ?? 'lab',
@@ -437,7 +455,7 @@ export class Engine {
           ? candidates.some((x) => x.usable)
             ? 'CHOOSE_AND_VERIFY'
             : 'NARROW_SCOPE'
-          : undefined,
+          : (s || r.state === 'ROBOT_ERROR') ? probeNext.get(r.state) : undefined,
     };
   }
 }

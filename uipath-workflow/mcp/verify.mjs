@@ -47,6 +47,8 @@ async function call(name, args, code) {
       name,
       code: r.code,
       stage,
+      next: r.next,
+      targetDiagnostics: r.targetDiagnostics,
       jobId,
       revision,
       buildJob,

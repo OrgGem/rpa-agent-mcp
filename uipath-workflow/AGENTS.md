@@ -18,6 +18,10 @@ Use the bundled stdio server for VB Process projects on UiPath 2021.10 and 2022.
 5. Require ACTIVITY_VERIFIED, verified=true, robotRun=true and passing checks before reporting a verified case. For failure, inspect the stage, revise the copy and re-plan only when safe. If the job is uncertain, stop execution and reconcile. Use studio_prepare on the clean revision for release. Never deploy the test fixture.
 6. project_check, xaml_plan, xaml_repair and the UI lab suite are specific to SelectorProbe. Use the procedures below for that project.
 
+## When selector XML or an Inject JS target is missing
+
+Read [INJECT-JS.md](INJECT-JS.md). Inspect the activity's own binding. Page controls JavaScript context only. Never substitute a probe token for a UiElement or change disclosure policy. Check `selectorStatus`, aliases, `targetDiagnostics` and any `robotDiagnostic` before proposing a revision. Verify the live element inside the executing workflow.
+
 ## MCP and activity authoring
 
 - Read MCP.md and ACTIVITIES.md. Prefer the local stdio server. Use `node mcp/config.mjs --toml` for absolute client configuration, `node mcp/smoke.mjs --static` for offline checks or `node mcp/call.mjs` to send individual JSON lines. Use `node mcp/smoke.mjs --full` only for the requested native regression and MCP lab run.
